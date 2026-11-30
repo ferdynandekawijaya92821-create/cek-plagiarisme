@@ -1393,6 +1393,15 @@ html[data-cmode="umum"] #citeCard { display: none; }
 .lk-ml { display: inline-block; width: 16px; height: 0; border-bottom: 2px dotted #8a4fd1; vertical-align: middle; margin: 0 4px 0 8px; }
 .mlwhy { margin: 0; font-size: 12.5px; color: var(--muted); }
 .mlk-sama { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+/* v4.11.0: model AI bertingkat */
+.mlopts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.mlopts .field { font-size: 13px; }
+.mlopts input[type=range] { width: 100%; accent-color: var(--accent); }
+#mlSensVal { font-weight: 400; font-size: 12px; }
+.mlsenshint { display: block; font-weight: 400; font-size: 12px; line-height: 1.4; }
+.mlk-sedang { background: #eef0f6; color: #3b4566; border-color: #d3d8e6; }
+#hl mark.mlx2 { border-bottom: 1.5px dotted color-mix(in srgb, #8a4fd1 60%, transparent); }
 </style>
 
 <aside class="side" id="side" aria-label="Menu utama">
@@ -1739,7 +1748,14 @@ html[data-cmode="umum"] #citeCard { display: none; }
               <div class="mlh"><b id="mlH">Kemiripan makna · model di perangkat</b>
                 <span class="muted">Model bahasa multibahasa (paraphrase-multilingual-MiniLM) membaca makna tiap kalimat, sehingga parafrase dan terjemahan dari sumber berbahasa lain ikut ketahuan. Berjalan di perangkat Anda: naskah tidak dikirim. Unduhan pertama ±130 MB, setelah itu bisa dipakai tanpa internet.</span></div>
               <label class="toggle" for="mlOk"><input type="checkbox" id="mlOk" role="switch"><span class="tr" aria-hidden="true"></span><span>Izinkan unduhan model AI <span class="muted" id="mlOkHint">(±130 MB, sekali saja)</span></span></label>
-              <div class="row"><button class="btn sm" id="mlRun" type="button" disabled>Jalankan model</button><button class="linkbtn" id="mlDel" type="button" hidden>Hapus model dari perangkat</button><span class="muted" id="mlStatus" role="status">Model belum diunduh. Nyalakan sakelar di atas untuk mengunduhnya; tanpa itu tidak ada yang diunduh.</span></div>
+              <div class="mlopts">
+                <label class="field" for="mlModel">Model
+                  <select id="mlModel"><option value="minilm">MiniLM multibahasa · disarankan</option><option value="e5">E5 multibahasa kecil (multilingual-e5-small)</option></select></label>
+                <label class="field" for="mlSens">Sensitivitas <span class="muted" id="mlSensVal"></span>
+                  <span class="muted mlsenshint">Geser ke kanan agar lebih peka (lebih banyak kalimat ditandai), ke kiri agar lebih ketat. Skor = kemiripan makna yang dikoreksi, sehingga kalimat yang hanya setopik tidak ikut ditandai.</span>
+                  <input type="range" id="mlSens" min="-4" max="4" step="1" value="0" aria-describedby="mlSensVal"></label>
+              </div>
+              <div class="row"><button class="btn sm" id="mlRun" type="button" disabled>Jalankan model</button><button class="btn sm" id="mlStop" type="button" hidden>Hentikan</button><button class="linkbtn" id="mlDel" type="button" hidden>Hapus model dari perangkat</button><span class="muted" id="mlStatus" role="status">Model belum diunduh. Nyalakan sakelar di atas untuk mengunduhnya; tanpa itu tidak ada yang diunduh.</span></div>
               <div class="mlprog" id="mlProgWrap" hidden><div class="progress" id="mlProg" role="progressbar" aria-label="Kemajuan model AI" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="mlpct" id="mlPct">0%</span></div>
               <div id="mlOut"></div>
             </section>
@@ -3023,7 +3039,7 @@ function lvl(v) { return v < 35 ? "var(--ok)" : v < 65 ? "var(--warn)" : "var(--
 /* ---- akun di perangkat ini: data tiap akun terenkripsi (AES-GCM, kunci dari kata sandi lewat PBKDF2) ---- */
 // Sesi tersimpan di sessionStorage (hanya tab ini, hilang saat tab ditutup). Tanpa akun = mode tamu seperti biasa.
 var ACC = null, ACC_MEM = null, ACC_DIRTY = null;
-var GLOBAL_KEYS = /^ct_(theme|accent|cshint|tip|site_preview|owner|accounts|ml_ok|acc_.*)$/;
+var GLOBAL_KEYS = /^ct_(theme|accent|cshint|tip|site_preview|owner|accounts|ml_ok|ml_model|ml_sens|acc_.*)$/;
 (function () {
   try {
     var s = JSON.parse(sessionStorage.getItem("ct_sess") || "null");
@@ -3081,7 +3097,7 @@ function recDec(list) {
 function toast(msg) { var t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 3200); }
 
 CORPUS.forEach(function (c) { c.corpus = true; });
-var APP_VERSION = "4.10.0";
+var APP_VERSION = "4.11.0";
 // Anti clickjacking: CekTeks tidak boleh dibingkai (iframe) oleh situs lain yang bisa menipu pengguna untuk mengeklik.
 (function () {
   var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
@@ -3660,9 +3676,9 @@ function run() {
 function mlHlSpans() {
   if (!window.ML || !ML.res || ML.text !== S.text) return [];
   var srcs = (S.plag && S.plag.srcs) || [];
-  return ML.res.pairs.filter(function (p) { return p.sim >= ML_SAME && p.kind !== "sama" && p.end; }).map(function (p) {
+  return mlClassify(ML.res).pairs.filter(function (p) { return p.end > p.pos; }).map(function (p) {
     var src = srcs[p.si] || {};
-    return { s: p.pos, e: p.end, ml: 1, t: ML_KIND[p.kind] + " (model AI, " + Math.round(p.sim * 100) + "% mirip makna) · " + (src.name || "sumber") + ". " + ML_WHY[p.kind] };
+    return { s: p.pos, e: p.end, ml: p.tier === "kuat" ? 1 : 2, t: mlLabel(p) + " (model AI, " + Math.round(p.sim * 100) + "% mirip makna) · " + (src.name || "sumber") + ". " + mlWhy(p) };
   });
 }
 function renderHL() {
@@ -3680,7 +3696,7 @@ function renderHL() {
     spans = spans.concat(mlSpans);
     $("#legend").innerHTML = S.plag.matched.length ? S.plag.matched.slice(0, 10).map(function (s) {
       return '<span><span class="bdg sm" style="background:' + srcColor(s.no)[0] + '">' + s.no + "</span> " + esc(s.domain) + "</span>";
-    }).join("") + '<span class="lkind"><i class="lk-ex"></i>Sama persis' + (S.plag.paraScore ? ' <i class="lk-pa"></i>Kemiripan makna / parafrase' : "") + (mlSpans.length ? '<i class="lk-ml"></i>Ditemukan model AI' : "") + '</span><span class="lhint">· ketuk sorotan untuk penjelasan</span>'
+    }).join("") + '<span class="lkind"><i class="lk-ex"></i>Sama persis' + (S.plag.paraScore ? ' <i class="lk-pa"></i>Kemiripan makna / parafrase' : "") + (mlSpans.length ? '<i class="lk-ml"></i>Ditemukan model AI (titik tebal: kuat, tipis: potensi)' : "") + '</span><span class="lhint">· ketuk sorotan untuk penjelasan</span>'
       : mlSpans.length ? '<span class="lkind"><i class="lk-ml"></i>Ditemukan model AI (parafrase / terjemahan)</span><span class="lhint">· ketuk sorotan untuk penjelasan</span>' : '<span>Belum ada bagian yang sama dengan sumber.</span>';
   } else if (S.hl === "read") {
     spans = (S.read ? S.read.long : []).map(function (x) { return { s: x.s, e: x.e, c: x.n >= 50 ? "rd2" : "rd1", t: "Kalimat ini " + x.n + " kata. Coba pecah menjadi dua atau tiga kalimat." }; });
@@ -3699,7 +3715,7 @@ function renderHL() {
     var cls = [sp.para ? "para" : "", S.focusNo && S.focusNo !== sp.no ? "dim" : ""].filter(Boolean).join(" ");
     // Warna sumber hanya untuk sorotan kesamaan; sorotan AI & keterbacaan memakai kelas CSS.
     var sty = !sp.no ? "" : sp.para ? "background:" + hexA(srcColor(sp.no)[0], .09) + ";border-bottom:2px dashed " + srcColor(sp.no)[0] : "background:" + hexA(srcColor(sp.no)[0], .2) + ";box-shadow:inset 0 -2px 0 " + srcColor(sp.no)[0];
-    var open = sp.ml ? '<mark class="mlx" title="' + esc(sp.t) + '" data-t="' + esc(sp.t) + '">' : sp.no ? '<mark data-no="' + sp.no + '"' + (first ? ' data-start="1"' : "") + (cls ? ' class="' + cls + '"' : "") + ' style="' + sty + '" title="' + esc(sp.t) + '" data-t="' + esc(sp.t) + '">'
+    var open = sp.ml ? '<mark class="mlx' + (sp.ml === 2 ? " mlx2" : "") + '" title="' + esc(sp.t) + '" data-t="' + esc(sp.t) + '">' : sp.no ? '<mark data-no="' + sp.no + '"' + (first ? ' data-start="1"' : "") + (cls ? ' class="' + cls + '"' : "") + ' style="' + sty + '" title="' + esc(sp.t) + '" data-t="' + esc(sp.t) + '">'
       : '<mark class="' + sp.c + '" title="' + esc(sp.t) + '" data-t="' + esc(sp.t) + '">';
     html += esc(t.slice(pos, sp.s)) + open + esc(t.slice(sp.s, sp.e)) + "</mark>";
     pos = sp.e;
@@ -5348,11 +5364,26 @@ function histPut(e) { if (CLOUD_USER) return cloudHistPut(e).then(loadHist, func
 // 2) Analisis gaya tulisan oleh Claude (online): lewat fungsi server "analisis-ai" di Supabase milik pemilik situs.
 //    Kunci API Anthropic hanya ada di server; hanya pengguna yang sudah masuk yang bisa memakainya, dengan batas harian.
 var TF_VER = "4.3.2", TF_CDN = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@" + TF_VER + "/dist/";
-var ML_MODEL = "Xenova/paraphrase-multilingual-MiniLM-L12-v2", ML_SAME = 0.8, ML_NEAR = 0.7;
-var ML_MAX_DOC = 1200, ML_MAX_SRC = 6000, CL_MAX_CHARS = 30000;
-var ML = { pipe: null, p: null, res: null, text: "", cached: false }, CL = { res: null, text: "", busy: false };
-var ML_CACHE = "transformers-cache", ML_FILE = "https://huggingface.co/" + ML_MODEL + "/resolve/main/onnx/model_quantized.onnx";
-// Kemajuan dalam persen (0-100) di bilah dan teks; label menjelaskan tahapnya (unduh atau membaca kalimat).
+// Model kemiripan makna. Ambang dikalibrasi pada set uji bahasa Indonesia (15 parafrase, 5 terjemahan, 15 kalimat
+// setopik yang bukan plagiat; lihat CHANGELOG 4.11.0). MiniLM memisahkan parafrase dari kalimat setopik paling tegas
+// (AUC 0,996); skor E5 berkumpul di 0,8-0,98 sehingga ambangnya jauh lebih tinggi. Untuk tugas simetris seperti
+// parafrase, kartu model E5 menganjurkan awalan "query: " di kedua sisi ("passage: " hanya untuk pencarian dokumen).
+var ML_MODELS = {
+  minilm: { id: "Xenova/paraphrase-multilingual-MiniLM-L12-v2", name: "MiniLM multibahasa", pre: ["", ""], maxWords: 80, low: 0.9, strong: 1.02, step: 0.03, base: 0.3, histMin: 0.3, histMax: 1.5 },
+  e5: { id: "Xenova/multilingual-e5-small", name: "E5 multibahasa kecil", pre: ["query: ", "query: "], maxWords: 200, low: 0.94, strong: 0.97, step: 0.005, base: 0.8, histMin: 0.8, histMax: 1.1 },
+};
+var CL_MAX_CHARS = 30000;
+var ML = { pipe: null, p: null, res: null, text: "", cached: false, key: "", vec: new Map(), stop: false, busy: false }, CL = { res: null, text: "", busy: false };
+var ML_CACHE = "transformers-cache";
+function mlKey() { var k = store("ct_ml_model"); return ML_MODELS[k] ? k : "minilm"; }
+function mlModel() { return ML_MODELS[mlKey()]; }
+function mlFile(m) { return "https://huggingface.co/" + (m || mlModel()).id + "/resolve/main/onnx/model_quantized.onnx"; }
+// Ambang aktif: bawaan model digeser slider sensitivitas (positif = lebih peka, lebih banyak kalimat ditandai).
+function mlThr() {
+  var m = mlModel(), v = Math.max(-4, Math.min(4, +(store("ct_ml_sens") || 0) || 0));
+  return { low: +(m.low - v * m.step).toFixed(3), strong: +(m.strong - v * m.step).toFixed(3), v: v };
+}
+// Kemajuan dalam persen (0-100) di bilah dan teks; label menjelaskan tahapnya.
 function mlProg(pct, label) {
   var w = $("#mlProgWrap"), bar = $("#mlProg"), v = Math.max(0, Math.min(100, Math.round(pct)));
   if (pct == null) { w.hidden = true; return; }
@@ -5360,19 +5391,22 @@ function mlProg(pct, label) {
   $("#mlPct").textContent = v + "%" + (label ? " · " + label : "");
 }
 // Model dianggap tersimpan bila berkas ONNX-nya ada di Cache Storage transformers.js (tidak membuat cache baru).
-function mlCached() {
+function mlCached(m) {
   try {
     if (!window.caches) return Promise.resolve(false);
-    return caches.has(ML_CACHE).then(function (h) { return h && caches.open(ML_CACHE).then(function (c) { return c.match(ML_FILE); }).then(function (r) { return !!r; }); }).catch(function () { return false; });
+    return caches.has(ML_CACHE).then(function (h) { return h && caches.open(ML_CACHE).then(function (c) { return c.match(mlFile(m)); }).then(function (r) { return !!r; }); }).catch(function () { return false; });
   } catch (e) { return Promise.resolve(false); }
 }
 function mlUi() {
   var on = $("#mlOk").checked;
-  $("#mlRun").disabled = !on; $("#mlDel").hidden = !ML.cached;
+  $("#mlRun").disabled = !on || ML.busy; $("#mlDel").hidden = !ML.cached; $("#mlStop").hidden = !ML.busy;
+  var t = mlThr(), v = t.v;
+  $("#mlSens").value = v;
+  $("#mlSensVal").textContent = (v > 0 ? "lebih peka" : v < 0 ? "lebih ketat" : "sedang") + " · potensi parafrase bila skor ≥ " + t.low.toFixed(2) + ", parafrase kuat bila skor ≥ " + t.strong.toFixed(2);
 }
 // Mengunduh (atau membuka dari simpanan) model, dengan persentase unduhan di bilah kemajuan.
 function mlEnsure() {
-  if (ML.pipe) return Promise.resolve(ML.pipe);
+  if (ML.pipe && ML.key === mlKey()) return Promise.resolve(ML.pipe);
   var st = $("#mlStatus");
   st.textContent = ML.cached ? "Membuka model dari perangkat…" : "Mengunduh model AI. Sekali saja, lalu tersimpan di perangkat.";
   mlProg(0, ML.cached ? "membuka model" : "mengunduh");
@@ -5384,10 +5418,11 @@ function mlEnsure() {
 function mlInit() {
   var c = navigator.connection;
   if (c && (c.saveData || c.type === "cellular" || /2g/.test(c.effectiveType || ""))) $("#mlOkHint").textContent = "(±130 MB, sekali saja; Anda sepertinya memakai data seluler atau mode hemat data)";
+  $("#mlModel").value = mlKey();
   mlCached().then(function (has) {
     ML.cached = has;
     if (has) { $("#mlOk").checked = true; store("ct_ml_ok", "1"); $("#mlStatus").textContent = "Model sudah tersimpan di perangkat ini, jadi langsung aktif. Bisa dipakai tanpa internet."; }
-    else if (store("ct_ml_ok") === "1") { $("#mlOk").checked = true; $("#mlStatus").textContent = "Unduhan model belum selesai. Tekan Jalankan model untuk melanjutkan."; }
+    else if (store("ct_ml_ok") === "1") { $("#mlOk").checked = true; $("#mlStatus").textContent = "Model belum selesai diunduh. Tekan Jalankan model untuk melanjutkan."; }
     mlUi();
   });
 }
@@ -5401,15 +5436,18 @@ function loadTf() {
     // agar model tetap jalan offline.
     m.env.useWasmCache = false;
     try { m.env.backends.onnx.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1; } catch (e) {}
+    // Mesin model berjalan di Web Worker terpisah, jadi halaman tetap bisa digulir dan diklik selama analisis.
+    try { m.env.backends.onnx.wasm.proxy = true; } catch (e) {}
     return m;
   }, function (e) { loadTf.p = null; throw new Error("Pustaka model AI gagal dimuat. Sambungkan ke internet untuk unduhan pertama."); }));
 }
 function mlPipe(onProg) {
-  if (ML.pipe) return Promise.resolve(ML.pipe);
-  if (ML.p) return ML.p;
-  var files = {};
+  var key = mlKey();
+  if (ML.pipe && ML.key === key) return Promise.resolve(ML.pipe);
+  if (ML.p && ML.pKey === key) return ML.p;
+  var files = {}; ML.pKey = key;
   return (ML.p = loadTf().then(function (m) {
-    return m.pipeline("feature-extraction", ML_MODEL, { dtype: "q8", progress_callback: function (ev) {
+    return m.pipeline("feature-extraction", ML_MODELS[key].id, { dtype: "q8", progress_callback: function (ev) {
       if (ev.status !== "progress" || !ev.total) return;
       files[ev.file] = [ev.loaded, ev.total];
       // Hanya berkas besar (model & kamus kata) yang dihitung, agar berkas konfigurasi kecil tidak membuat bilah
@@ -5417,19 +5455,28 @@ function mlPipe(onProg) {
       var l = 0, t = 0; Object.keys(files).forEach(function (k) { if (files[k][1] >= 1e6) { l += files[k][0]; t += files[k][1]; } });
       if (t) onProg(l / t, t);
     } });
-  }).then(function (p) { ML.pipe = p; return p; }, function (e) {
+  }).then(function (p) { if (ML.pKey === key) { ML.pipe = p; ML.key = key; } return p; }, function (e) {
     ML.p = null;
     throw new Error(navigator.onLine === false ? "Model belum pernah diunduh di perangkat ini. Sambungkan ke internet sekali untuk mengunduhnya (±130 MB)." : "Model AI gagal dimuat: " + (e.message || e));
   }));
 }
-function mlEmbed(pipe, list, onStep) {
-  var out = new Float32Array(list.length * 384), i = 0;
+function mlStopped() { if (ML.stop) throw new Error("Dihentikan. Tekan Jalankan model untuk mengulang."); }
+var mlYield = function () { return new Promise(function (r) { setTimeout(r, 0); }); };
+// Mengubah teks menjadi vektor makna per kelompok kecil (32), memberi waktu layar memperbarui diri di antaranya.
+// Vektor disimpan di memori per model, jadi sumber yang sama tidak dihitung ulang saat analisis diulang.
+function mlEmbed(pipe, list, pre, onStep) {
+  var key = mlKey() + "\u0001" + pre, todo = [], out = new Array(list.length);
+  list.forEach(function (t, i) { var v = ML.vec.get(key + t); if (v) out[i] = v; else todo.push(i); });
+  var k = 0;
   function next() {
-    if (i >= list.length) return Promise.resolve(out);
-    var batch = list.slice(i, i + 32);
-    return pipe(batch, { pooling: "mean", normalize: true }).then(function (t) {
-      out.set(t.data, i * 384); i += batch.length; onStep(i / list.length);
-      return new Promise(function (r) { setTimeout(r, 0); }).then(next);   // beri waktu layar memperbarui diri
+    mlStopped();
+    if (k >= todo.length) return Promise.resolve(out);
+    var idx = todo.slice(k, k + 32);
+    return pipe(idx.map(function (i) { return pre + list[i]; }), { pooling: "mean", normalize: true }).then(function (t) {
+      var D = t.dims ? t.dims[t.dims.length - 1] : t.data.length / idx.length;
+      idx.forEach(function (i, j) { var v = t.data.slice(j * D, j * D + D); out[i] = v; ML.vec.set(key + list[i], v); });
+      k += idx.length; onStep(k, todo.length);
+      return mlYield().then(next);
     });
   }
   return next();
@@ -5446,59 +5493,181 @@ function mlOverlap(a, b) {
   A.forEach(function (w) { if (B.has(w)) n++; });
   return A.size && B.size ? n / Math.min(A.size, B.size) : 0;
 }
-function mlSentences(text, minWords) {
-  var bs = findBibStart(text), be = findBibEnd(text, bs);
-  return splitSentences(text).filter(function (s) {
-    return words(s[0]).length >= minWords && !(bs >= 0 && s[1] >= bs && s[1] < be);
+// Membersihkan teks hasil ekstraksi (terutama PDF) sebelum dipecah menjadi kalimat, tanpa mengubah naskah asli:
+// - baris yang terputus di tengah kalimat disambung (termasuk kata yang dipenggal dengan tanda hubung),
+// - spasi ganda dirapatkan,
+// - nomor halaman ("12", "- 12 -", "Halaman 3 dari 20", "iv") dan kepala/kaki halaman yang berulang dibuang,
+// - judul pendek tanpa tanda baca tetap dipisah dari kalimat berikutnya.
+// map[i] = posisi karakter ke-i hasil bersih di teks asli, agar sorotan dan "Lihat di naskah" tetap tepat.
+var ML_PAGE_RE = /^(?:[-–—]\s*)?(?:\d{1,4}|[ivxlc]{1,7})(?:\s*[-–—])?$|^(?:halaman|hal\.?|page|p\.)\s*\d{1,4}(?:\s*(?:dari|of|\/)\s*\d{1,4})?$|^\d{1,4}\s*(?:\/|dari|of)\s*\d{1,4}$/i;
+function mlClean(raw) {
+  var lines = [], re = /[^\n]*/g, m, freq = new Map();
+  while ((m = re.exec(raw))) { lines.push({ s: m.index, t: m[0] }); if (re.lastIndex >= raw.length) break; re.lastIndex++; }
+  var key = function (t) { return t.trim().toLowerCase().replace(/\d+/g, "#").replace(/\s+/g, " "); };
+  // Kepala/kaki halaman: baris di tepi halaman (berbatasan dengan baris kosong) yang berulang minimal 3 kali.
+  var edge = function (i) { return !lines[i - 1] || !lines[i - 1].t.trim() || !lines[i + 1] || !lines[i + 1].t.trim(); };
+  lines.forEach(function (l, i) { var k = key(l.t); if (edge(i) && k.length >= 4 && k.length <= 90) freq.set(k, (freq.get(k) || 0) + 1); });
+  var many = lines.length > 40, kept = [], blank = 0;
+  lines.forEach(function (l, i) {
+    var tt = l.t.trim();
+    if (!tt) { blank++; return; }
+    if (ML_PAGE_RE.test(tt) || (many && edge(i) && (freq.get(key(l.t)) || 0) >= 3)) return;   // nomor halaman / kepala halaman berulang
+    kept.push({ s: l.s, t: l.t, blank: blank }); blank = 0;
   });
+  // Lebar baris biasa (median): baris isi yang terbungkus hampir selebar ini, judul jauh lebih pendek.
+  var lens = kept.map(function (l) { return l.t.trim().length; }).sort(function (x, y) { return x - y; }), med = lens[Math.floor(lens.length / 2)] || 0;
+  function isHeading(t) {
+    t = t.trim();
+    return /^(?:BAB\s+[IVXLC\d]+|\d+(?:\.\d+)*\.?\s|[IVX]+\.\s|[A-H]\.\s)/.test(t) || (t.length > 3 && t === t.toUpperCase() && /[A-Z]/.test(t)) || t.length < med * 0.6;
+  }
+  var out = [], map = [];
+  function put(ch, at) { out.push(ch); map.push(at); }
+  kept.forEach(function (l, i) {
+    if (i) {
+      var a = kept[i - 1], at = a.s + a.t.length, aT = (out[out.length - 2] || "") + (out[out.length - 1] || ""), bT = l.t.trim();
+      var endsTerm = /[.!?…:;"”’)\]]\s*$/.test(a.t), startsLower = /^[a-zà-ÿ(]/.test(bT);
+      var heading = !endsTerm && isHeading(a.t) && /^[A-Z0-9À-Ý"“‘(]/.test(bT);
+      if (/[A-Za-zÀ-ÿ]-$/.test(aT) && startsLower) { out.pop(); map.pop(); }            // kata dipenggal: "pen-\ndidikan"
+      else if (startsLower || (!endsTerm && !heading)) put(" ", at);                     // baris/halaman terputus di tengah kalimat
+      else { put("\n", at); put("\n", at); }                                              // akhir paragraf atau judul
+    }
+    var sp = false, t = l.t;
+    for (var k = 0; k < t.length; k++) {
+      var c = t[k];
+      if (c === " " || c === "\t" || c === " ") { if (!sp && out.length && out[out.length - 1] !== "\n") { put(" ", l.s + k); } sp = true; continue; }
+      sp = false; put(c, l.s + k);
+    }
+    while (out.length && out[out.length - 1] === " ") { out.pop(); map.pop(); }
+  });
+  return { text: out.join(""), map: map };
+}
+// Satuan yang dibandingkan model: tiap kalimat, gabungan 2 kalimat berurutan (parafrase sering menggabung atau
+// memecah kalimat), dan potongan untuk kalimat yang terlalu panjang bagi batas token model (dengan tumpang tindih).
+function mlUnits(raw, opts) {
+  var c = mlClean(raw), t = c.text, maxW = opts.maxWords;
+  var bs = opts.bib ? findBibStart(t) : -1, be = findBibEnd(t, bs), qs = opts.quotes ? quoteSpans(t) : [];
+  // Kutipan langsung (mode Akademik) dibuang dari teks yang dibaca model; sisa kalimatnya tetap diperiksa.
+  var unq = function (s) {
+    var parts = [], p = s[1];
+    qs.forEach(function (q) { if (q[1] > s[1] && q[0] < s[2]) { parts.push(t.slice(p, Math.max(p, q[0]))); p = Math.max(p, q[1]); } });
+    return p === s[1] ? s[0] : (parts.join(" … ") + " " + t.slice(Math.min(p, s[2]), s[2])).replace(/\s+/g, " ").trim();
+  };
+  var sents = splitSentences(t).filter(function (s) { return !(bs >= 0 && s[1] >= bs && s[1] < be); })
+    .map(function (s) { return { t: unq(s), s: s[1], e: s[2], pos: c.map[s[1]], end: c.map[s[2] - 1] + 1 }; })
+    .filter(function (s) { return words(s.t).length >= opts.minWords; });
+  var units = [];
+  sents.forEach(function (s, i) {
+    var w = s.t.split(/\s+/);
+    if (w.length <= maxW) units.push({ t: s.t, of: [i] });
+    else for (var k = 0; k < w.length; k += maxW - 15) { units.push({ t: w.slice(k, k + maxW).join(" "), of: [i], cut: 1 }); if (k + maxW >= w.length) break; }
+    var n = sents[i + 1];
+    if (n && !/\n\n/.test(t.slice(s.e, n.s)) && w.length + n.t.split(/\s+/).length <= maxW) units.push({ t: s.t + " " + n.t, of: [i, i + 1], pair: 1 });
+  });
+  return { sents: sents, units: units };
+}
+// Membandingkan semua satuan naskah dengan semua satuan sumber, per kelompok baris agar browser tetap responsif.
+function mlCompare(dv, sv, base, onStep) {
+  var nD = dv.length, nS = sv.length, best = new Float32Array(nD).fill(-1), arg = new Int32Array(nD).fill(-1), mean = new Float32Array(nD), i = 0, TOP = 10;
+  var D = nS ? sv[0].length : 0, flat = new Float32Array(nS * D);
+  sv.forEach(function (v, j) { flat.set(v, j * D); });
+  function next() {
+    mlStopped();
+    var end = Math.min(nD, i + 24);
+    for (; i < end; i++) {
+      var a = dv[i], b = -1, bj = -1, top = [];
+      for (var j = 0, o = 0; j < nS; j++, o += D) {
+        var s = 0; for (var k = 0; k < D; k++) s += a[k] * flat[o + k];
+        if (s > b) { b = s; bj = j; }
+        // 10 skor tertinggi: untuk mengukur seberapa "menonjol" kecocokan terbaik dibanding kalimat setopik.
+        if (top.length < TOP) { top.push(s); if (top.length === TOP) top.sort(function (x, y) { return x - y; }); }
+        else if (s > top[0]) { top[0] = s; for (var q = 1; q < TOP && top[q] < top[q - 1]; q++) { var tq = top[q]; top[q] = top[q - 1]; top[q - 1] = tq; } }
+      }
+      // Sumber dengan kurang dari 10 kalimat: sisanya diisi kemiripan dasar model (kalimat yang tidak berhubungan).
+      best[i] = b; arg[i] = bj; mean[i] = (top.reduce(function (x, y) { return x + y; }, 0) + (TOP - top.length) * base) / TOP;
+    }
+    onStep(i, nD);
+    return i >= nD ? Promise.resolve({ best: best, arg: arg, mean: mean }) : mlYield().then(next);
+  }
+  return next();
 }
 function mlAnalyze() {
-  var text = S.text, srcs = (S.plag && S.plag.srcs) || [];
+  var text = S.text, srcs = (S.plag && S.plag.srcs) || [], m = mlModel(), notes = [];
   if (words(text).length < 15) return Promise.reject(new Error("Naskah terlalu pendek untuk dianalisis model."));
   if (!srcs.length) return Promise.reject(new Error("Belum ada sumber pembanding. Cek internet atau tambahkan sumber dulu."));
-  var docs = mlSentences(text, 6), notes = [];
-  if (docs.length > ML_MAX_DOC) { notes.push(fmtNum(ML_MAX_DOC) + " dari " + fmtNum(docs.length) + " kalimat pertama dianalisis"); docs = docs.slice(0, ML_MAX_DOC); }
-  // Sumber yang sudah cocok didahulukan, lalu sumber lain, sampai batas jumlah kalimat.
-  var order = (S.plag.matched || []).map(function (m) { return m.si; }), seen = new Set(order);
-  srcs.forEach(function (s, i) { if (!seen.has(i)) order.push(i); });
-  var ss = [], total = 0;
-  order.forEach(function (si) {
-    var src = srcs[si]; if (!src || !src.text) return;
-    mlSentences(normalize(src.text), 6).forEach(function (s) { total++; if (ss.length < ML_MAX_SRC) ss.push({ t: s[0], si: si }); });
+  var opts = { maxWords: m.maxWords, minWords: 5, bib: $("#fBib").checked, quotes: $("#fQuote").checked };
+  var doc = mlUnits(text, opts);
+  if (!doc.sents.length) return Promise.reject(new Error("Naskah tidak berisi kalimat yang cukup panjang (minimal 5 kata)."));
+  // SEMUA sumber dipakai, termasuk yang tidak punya kata yang sama: parafrase murni justru minim kata yang sama.
+  var su = [], nSrcSent = 0;
+  srcs.forEach(function (src, si) {
+    if (!src || !src.text) return;
+    var u = mlUnits(normalize(src.text), { maxWords: m.maxWords, minWords: 5, bib: true, quotes: false });
+    nSrcSent += u.sents.length;
+    u.units.forEach(function (x) { su.push({ t: x.t, si: si, pair: x.pair }); });
   });
-  if (!ss.length) return Promise.reject(new Error("Sumber pembanding tidak berisi kalimat yang cukup panjang."));
-  if (total > ss.length) notes.push(fmtNum(ss.length) + " dari " + fmtNum(total) + " kalimat sumber dipakai (sumber yang paling mirip didahulukan)");
-  var st = $("#mlStatus"), nAll = docs.length + ss.length;
+  if (!su.length) return Promise.reject(new Error("Sumber pembanding tidak berisi kalimat yang cukup panjang."));
+  var st = $("#mlStatus"), nD = doc.units.length, nS = su.length, W = nD + nS + nD * 0.6;
+  ML.stop = false; ML.busy = true; mlUi();
+  var fail = function (e) { ML.busy = false; mlUi(); mlProg(null); throw e; };
   return mlEnsure().then(function (pipe) {
-    st.textContent = "Model membaca " + fmtNum(docs.length) + " kalimat naskah…"; mlProg(0, "membaca kalimat");
-    return mlEmbed(pipe, docs.map(function (d) { return d[0]; }), function (f) { mlProg(f * docs.length / nAll * 100, "membaca kalimat"); }).then(function (dv) {
-      st.textContent = "Model membaca " + fmtNum(ss.length) + " kalimat sumber…";
-      return mlEmbed(pipe, ss.map(function (s) { return s.t; }), function (f) { mlProg((docs.length + f * ss.length) / nAll * 100, "membaca kalimat"); }).then(function (sv) { return [dv, sv]; });
+    st.textContent = "Model membaca " + fmtNum(doc.sents.length) + " kalimat naskah (" + fmtNum(nD) + " potongan)…";
+    return mlEmbed(pipe, doc.units.map(function (u) { return u.t; }), m.pre[0], function (k, n) { mlProg(k / Math.max(n, 1) * nD / W * 100, "naskah " + fmtNum(k) + "/" + fmtNum(n)); }).then(function (dv) {
+      st.textContent = "Model membaca " + fmtNum(nSrcSent) + " kalimat dari " + fmtNum(srcs.length) + " sumber (" + fmtNum(nS) + " potongan)…";
+      return mlEmbed(pipe, su.map(function (u) { return u.t; }), m.pre[1], function (k, n) { mlProg((nD + k / Math.max(n, 1) * nS) / W * 100, "sumber " + fmtNum(k) + "/" + fmtNum(n)); }).then(function (sv) {
+        st.textContent = "Membandingkan makna…";
+        return mlCompare(dv, sv, m.base, function (k, n) { mlProg((nD + nS + k / n * nD * 0.6) / W * 100, "membandingkan " + fmtNum(k) + "/" + fmtNum(n)); });
+      });
     });
-  }).then(function (v) {
-    var dv = v[0], sv = v[1], D = 384, pairs = [], hist = new Array(10).fill(0), sameW = 0, allW = 0, fresh = 0, trans = 0;
-    docs.forEach(function (d, i) {
-      var best = -1, bj = -1, o = i * D;
-      for (var j = 0; j < ss.length; j++) {
-        var s = 0, p = j * D; for (var k = 0; k < D; k++) s += dv[o + k] * sv[p + k];
-        if (s > best) { best = s; bj = j; }
-      }
-      var nw = words(d[0]).length; allW += nw;
-      hist[Math.max(0, Math.min(9, Math.floor(best * 10)))]++;
-      if (best < ML_NEAR) return;
-      var src = ss[bj], lex = mlOverlap(d[0], src.t), la = mlLang(d[0]), lb = mlLang(src.t);
-      var kind = la && lb && la !== lb ? "terjemahan" : lex >= 0.6 ? "sama" : "parafrase";
-      if (best >= ML_SAME) { sameW += nw; if (kind !== "sama") fresh++; if (kind === "terjemahan") trans++; }
-      pairs.push({ sim: best, doc: d[0], pos: d[1], end: d[2], src: src.t, si: src.si, kind: kind });
+  }).then(function (cmp) {
+    // Skor tiap kalimat = skor terbaik dari kalimat itu sendiri atau potongannya. Gabungan 2 kalimat hanya dihitung
+    // bila lebih mirip daripada masing-masing kalimatnya (tanda kalimat sumber digabung/dipecah), supaya satu
+    // kalimat salinan tidak ikut menandai kalimat tetangganya.
+    // Skor terkoreksi = kemiripan terbaik + selisihnya dari rata-rata 10 kecocokan teratas. Kalimat yang hanya
+    // setopik mirip dengan banyak kalimat sumber sekaligus (selisihnya kecil); parafrase menonjol pada satu kalimat.
+    var adj = function (ui) { return 2 * cmp.best[ui] - cmp.mean[ui]; };
+    var single = doc.sents.map(function () { return { a: -9, u: -1 }; });
+    doc.units.forEach(function (u, ui) { if (!u.pair && adj(ui) > single[u.of[0]].a) single[u.of[0]] = { a: adj(ui), u: ui }; });
+    var bestOf = single.map(function (x) { return { a: x.a, u: x.u, via: "kalimat" }; });
+    doc.units.forEach(function (u, ui) {
+      if (!u.pair) return;
+      var v = adj(ui);
+      if (v > Math.max(single[u.of[0]].a, single[u.of[1]].a) + 0.02) u.of.forEach(function (i) { if (v > bestOf[i].a) bestOf[i] = { a: v, u: ui, via: "gabungan 2 kalimat" }; });
     });
-    pairs.sort(function (a, b) { return b.sim - a.sim; });
-    mlProg(null);
-    return { n: docs.length, nSrc: ss.length, score: allW ? sameW / allW * 100 : 0, fresh: fresh, trans: trans, hist: hist,
-      pairs: pairs, same: pairs.filter(function (p) { return p.sim >= ML_SAME; }).length, notes: notes };
-  }, function (e) { mlProg(null); throw e; });
+    var sents = doc.sents.map(function (d, i) {
+      var b = bestOf[i], src = su[cmp.arg[b.u]] || {}, la = mlLang(d.t), lb = mlLang(src.t || "");
+      return { sim: +cmp.best[b.u].toFixed(4), adj: +b.a.toFixed(4), doc: d.t, pos: d.pos, end: d.end, src: src.t || "", si: src.si, via: b.via,
+        lang: la && lb && la !== lb, lex: mlOverlap(d.t, src.t || ""), words: words(d.t).length };
+    });
+    ML.busy = false; mlUi(); mlProg(null);
+    return { model: mlKey(), sents: sents, n: doc.sents.length, nUnits: nD, nSrc: nSrcSent, nSrcUnits: nS, nSources: srcs.length, notes: notes };
+  }, fail);
 }
-var ML_KIND = { sama: "Sama persis", parafrase: "Kemiripan makna / parafrase", terjemahan: "Terjemahan" };
-var ML_WHY = { sama: "Kata-katanya hampir sama dengan kalimat sumber.", parafrase: "Kata-katanya berbeda, tetapi maknanya sama dengan kalimat sumber.", terjemahan: "Kalimat ini terjemahan dari sumber berbahasa lain." };
+// Penggolongan bertingkat dengan ambang aktif (slider bisa diubah tanpa menghitung ulang model).
+function mlClassify(r) {
+  var t = mlThr(), m = ML_MODELS[r.model] || mlModel(), lo = m.histMin, hist = new Array(10).fill(0), allW = 0, strongW = 0, potW = 0;
+  var pairs = [];
+  r.sents.forEach(function (x) {
+    allW += x.words;
+    hist[Math.max(0, Math.min(9, Math.floor((x.adj - lo) / (m.histMax - lo) * 10)))]++;
+    if (x.adj < t.low) return;
+    var tier = x.adj >= t.strong ? "kuat" : "sedang", kind = x.lang ? "terjemahan" : x.lex >= 0.6 ? "sama" : "parafrase";
+    if (tier === "kuat") strongW += x.words; potW += x.words;
+    pairs.push(Object.assign({ tier: tier, kind: kind }, x));
+  });
+  pairs.sort(function (a, b) { return b.sim - a.sim; });
+  var fresh = pairs.filter(function (p) { return p.kind !== "sama"; });
+  return { thr: t, lo: lo, hist: hist, pairs: pairs, strong: pairs.filter(function (p) { return p.tier === "kuat"; }).length,
+    mid: pairs.filter(function (p) { return p.tier === "sedang"; }).length, fresh: fresh.length, trans: pairs.filter(function (p) { return p.kind === "terjemahan"; }).length,
+    scoreStrong: allW ? strongW / allW * 100 : 0, scorePot: allW ? potW / allW * 100 : 0 };
+}
+function mlLabel(p) {
+  return p.kind === "terjemahan" ? (p.tier === "kuat" ? "Terjemahan" : "Potensi terjemahan") : p.kind === "sama" ? "Sama persis / hampir sama"
+    : p.tier === "kuat" ? "Parafrase kuat" : "Potensi parafrase (kemiripan sedang)";
+}
+var ML_WHY = { sama: "Kata-katanya hampir sama dengan kalimat sumber.", kuat: "Kata-katanya berbeda, tetapi maknanya sama dengan kalimat sumber.",
+  sedang: "Maknanya cukup mirip dengan kalimat sumber. Periksa sendiri: bisa parafrase, bisa juga hanya membahas topik yang sama.", terjemahan: "Kalimat ini terjemahan dari sumber berbahasa lain." };
+function mlWhy(p) { return ML_WHY[p.kind === "parafrase" ? p.tier : p.kind] + (p.via === "gabungan 2 kalimat" ? " Cocok dengan gabungan dua kalimat." : ""); }
+
 // Contoh untuk pengunjung baru: naskah berisi salinan persis, parafrase, dan terjemahan dari dua sumber contoh
 // (satu berbahasa Indonesia, satu berbahasa Inggris), plus satu paragraf asli. Sumber contoh hanya dipakai selama
 // contoh terbuka dan tidak ikut tersimpan di daftar sumber pengguna.
@@ -5534,33 +5703,36 @@ document.addEventListener("click", function (e) {
   $("#mlRun").disabled = false; $("#mlRun").click();
 });
 
-function mlHistSvg(hist) {
-  var max = Math.max.apply(null, hist.concat(1)), W = 300, H = 120, bw = W / 10;
+function mlHistSvg(c) {
+  var hist = c.hist, lo = c.lo, max = Math.max.apply(null, hist.concat(1)), W = 300, H = 120, bw = W / 10;
   var bars = hist.map(function (n, i) {
-    var h = Math.round(n / max * (H - 36)), x = i * bw + 3, y = H - 18 - h, hot = i >= ML_SAME * 10, near = i >= ML_NEAR * 10;
-    return '<rect x="' + x + '" y="' + y + '" width="' + (bw - 6) + '" height="' + Math.max(h, n ? 2 : 0) + '" rx="2" class="' + (hot ? "hb-hot" : near ? "hb-near" : "hb") + '"><title>' + (i * 10) + "–" + (i * 10 + 10) + "% kemiripan: " + n + " kalimat</title></rect>" +
+    var a = lo + (1 - lo) * i / 10, b = lo + (1 - lo) * (i + 1) / 10;
+    var h = Math.round(n / max * (H - 36)), x = i * bw + 3, y = H - 18 - h, cls = a >= c.thr.strong - 1e-9 ? "hb-hot" : b > c.thr.low ? "hb-near" : "hb";
+    return '<rect x="' + x + '" y="' + y + '" width="' + (bw - 6) + '" height="' + Math.max(h, n ? 2 : 0) + '" rx="2" class="' + cls + '"><title>' + Math.round(a * 100) + "–" + Math.round(b * 100) + "% kemiripan: " + n + " kalimat</title></rect>" +
       (n ? '<text x="' + (x + (bw - 6) / 2) + '" y="' + (y - 3) + '" text-anchor="middle">' + n + "</text>" : "");
   }).join("");
-  var ticks = [0, 50, 100].map(function (t) { return '<text x="' + (t === 0 ? 2 : t === 100 ? W - 2 : W / 2) + '" y="' + (H - 4) + '" text-anchor="' + (t === 0 ? "start" : t === 100 ? "end" : "middle") + '">' + t + "%</text>"; }).join("");
+  var ticks = [lo, (lo + 1) / 2, 1].map(function (v, k) { return '<text x="' + (k === 0 ? 2 : k === 2 ? W - 2 : W / 2) + '" y="' + (H - 4) + '" text-anchor="' + (k === 0 ? "start" : k === 2 ? "end" : "middle") + '">' + Math.round(v * 100) + "%</text>"; }).join("");
   return '<svg class="mlhist" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Sebaran kemiripan makna tiap kalimat naskah dengan sumber terdekat">' + bars + ticks + "</svg>";
 }
 function renderMl() {
   var r = ML.res, out = $("#mlOut");
   if (!r) { out.innerHTML = ""; return; }
-  var srcs = S.plag.srcs;
+  var c = mlClassify(r), srcs = S.plag.srcs, m = ML_MODELS[r.model];
   out.innerHTML = '<div class="mlstats">' +
-    '<div><b>' + pctLabel(r.score) + '</b><span>naskah bermakna sama dengan sumber</span></div>' +
-    '<div><b>' + fmtNum(r.same) + '</b><span>kalimat dengan kemiripan makna ≥ ' + Math.round(ML_SAME * 100) + '%</span></div>' +
-    '<div><b>' + fmtNum(r.fresh) + '</b><span>parafrase/terjemahan yang lolos pencocokan kata' + (r.trans ? " (" + r.trans + " terjemahan)" : "") + '</span></div>' +
-    '<div><b>' + fmtNum(r.n) + '</b><span>kalimat naskah dibandingkan dengan ' + fmtNum(r.nSrc) + ' kalimat sumber</span></div></div>' +
-    '<figure class="mlfig">' + mlHistSvg(r.hist) + '<figcaption>Sebaran kemiripan makna tiap kalimat naskah dengan kalimat sumber terdekat. Batang merah: makna sama (≥ ' + Math.round(ML_SAME * 100) + '%).</figcaption></figure>' +
+    '<div><b>' + pctLabel(c.scoreStrong) + '</b><span>naskah berupa parafrase kuat, terjemahan, atau salinan dari sumber' + (c.scorePot > c.scoreStrong ? " (" + pctLabel(c.scorePot) + " termasuk potensi)" : "") + '</span></div>' +
+    '<div><b>' + fmtNum(c.strong) + '</b><span>kalimat parafrase kuat</span></div>' +
+    '<div><b>' + fmtNum(c.mid) + '</b><span>kalimat potensi parafrase (kemiripan sedang), perlu dicek sendiri</span></div>' +
+    '<div><b>' + fmtNum(c.fresh) + '</b><span>lolos pencocokan kata' + (c.trans ? " (" + c.trans + " terjemahan)" : "") + '</span></div>' +
+    '<div><b>' + fmtNum(r.n) + '</b><span>kalimat naskah (semua) dibandingkan dengan ' + fmtNum(r.nSrc) + ' kalimat dari ' + fmtNum(r.nSources) + ' sumber</span></div></div>' +
+    '<figure class="mlfig">' + mlHistSvg(c) + '<figcaption>Sebaran kemiripan makna tiap kalimat naskah dengan bagian sumber terdekat (model ' + esc(m ? m.name : r.model) + '). Merah: parafrase kuat; kuning: potensi parafrase.</figcaption></figure>' +
     (r.notes.length ? '<p class="muted mlnote">' + esc(r.notes.join(" · ")) + ".</p>" : "") +
-    (r.pairs.length ? '<div class="mlpairs">' + r.pairs.slice(0, 12).map(function (p) {
+    (c.pairs.length ? '<div class="mlpairs">' + c.pairs.slice(0, 30).map(function (p) {
       var s = srcs[p.si] || {};
-      return '<div class="mlpair"><div class="mlp-h"><span class="mlk mlk-' + p.kind + '">' + ML_KIND[p.kind] + '</span><b>' + Math.round(p.sim * 100) + '%</b>' +
-        '<button type="button" class="linkbtn" data-mlgo="' + p.pos + '">Lihat di naskah</button></div>' + '<p class="mlwhy">' + ML_WHY[p.kind] + "</p>" +
+      return '<div class="mlpair"><div class="mlp-h"><span class="mlk mlk-' + (p.kind === "parafrase" ? (p.tier === "kuat" ? "parafrase" : "sedang") : p.kind) + '">' + mlLabel(p) + '</span><b>' + Math.round(p.sim * 100) + '%</b>' +
+        '<button type="button" class="linkbtn" data-mlgo="' + p.pos + '">Lihat di naskah</button></div>' + '<p class="mlwhy">' + mlWhy(p) + "</p>" +
         '<p><span class="muted">Naskah:</span> ' + esc(p.doc) + '</p><p><span class="muted">' + esc(s.domain || s.name || "Sumber") + ':</span> ' + esc(p.src) + "</p></div>";
-    }).join("") + "</div>" : '<p class="muted">Tidak ada kalimat yang maknanya mirip dengan sumber (di atas ' + Math.round(ML_NEAR * 100) + '%).</p>');
+    }).join("") + (c.pairs.length > 30 ? '<p class="muted mlnote">' + fmtNum(c.pairs.length - 30) + " kalimat lain ditandai di naskah (sorotan bertitik ungu).</p>" : "") + "</div>"
+      : '<p class="muted">Tidak ada kalimat yang maknanya mirip dengan sumber. Geser sensitivitas ke kanan untuk lebih peka.</p>');
 }
 // ---- Claude (online) ----
 function clEnabled() { var s = window.CEKTEKS_SITE || {}; return !!cloudCfg() && !(s.ai_online && s.ai_online.aktif === false); }
@@ -5620,7 +5792,20 @@ function mlSync() {
   $("#clSec").hidden = !clEnabled();
 }
 // Sakelar persetujuan: menyala = boleh mengunduh, dan unduhan langsung dimulai dengan bilah persentase.
+document.addEventListener("input", function (e) {
+  if (e.target.id !== "mlSens") return;
+  store("ct_ml_sens", String(+e.target.value)); mlUi();
+  if (ML.res && ML.text === S.text) { renderMl(); renderHL(); }
+});
 document.addEventListener("change", function (e) {
+  if (e.target.id === "mlModel") {
+    store("ct_ml_model", e.target.value); store("ct_ml_sens", "0"); ML.res = null; renderMl(); renderHL();
+    mlCached().then(function (has) {
+      ML.cached = has; mlUi();
+      $("#mlStatus").textContent = (has ? "Model " + mlModel().name + " sudah tersimpan di perangkat." : "Model " + mlModel().name + " belum diunduh (±130 MB). Tekan Jalankan model untuk mengunduh.") + " Ambang disesuaikan untuk model ini.";
+    });
+    return;
+  }
   if (e.target.id !== "mlOk") return;
   var on = e.target.checked; store("ct_ml_ok", on ? "1" : "0"); mlUi();
   if (!on) { $("#mlStatus").textContent = ML.cached ? "Model tetap tersimpan, tetapi tidak dipakai. Nyalakan lagi untuk memakainya." : "Unduhan model dimatikan."; return; }
@@ -5630,10 +5815,11 @@ document.addEventListener("change", function (e) {
 document.addEventListener("click", function (e) {
   var go = e.target.closest("[data-mlgo]");
   if (go) return jumpTo(+go.dataset.mlgo);
+  if (e.target.closest("#mlStop")) { ML.stop = true; return; }
   if (e.target.closest("#mlDel")) {
     if (!confirm("Hapus model AI (±130 MB) dari perangkat ini? Model bisa diunduh lagi kapan saja.")) return;
     caches.delete(ML_CACHE).then(function () {
-      ML.pipe = null; ML.p = null; ML.cached = false; $("#mlOk").checked = false; store("ct_ml_ok", "0"); mlUi();
+      ML.pipe = null; ML.p = null; ML.key = ""; ML.vec.clear(); ML.cached = false; $("#mlOk").checked = false; store("ct_ml_ok", "0"); mlUi();
       $("#mlStatus").textContent = "Model dihapus dari perangkat. Nyalakan sakelar untuk mengunduhnya lagi.";
     });
     return;

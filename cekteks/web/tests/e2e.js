@@ -983,6 +983,63 @@ async function download(page, selector) {
       ok(sec === null, "kunci rahasia Supabase tidak ditolak");
       await c7.close();
     });
+    await test("model AI pada dokumen panjang: teks PDF dibersihkan, semua kalimat diperiksa (tanpa batas tersembunyi), potongan aman token, ambang bertingkat & slider, E5 dengan awalan query:", async () => {
+      const { ctx: cx, page: px } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+      await cx.route("https://cdn.jsdelivr.net/npm/@huggingface/transformers@*/dist/transformers.min.js", (r) => r.fulfill({ contentType: "text/javascript", body: `
+        export const env = { backends: { onnx: { wasm: {} } } };
+        const KAMUS = { photosynthesis: "fotosintesis", green: "hijau", plants: "tumbuhan", sunlight: "matahari", water: "air", glucose: "glukosa", oxygen: "oksigen", process: "proses", convert: "mengubah", carbon: "karbon", dioxide: "dioksida", which: "ketika", into: "menjadi", query: "" };
+        const vek = (t) => { const v = new Float32Array(384); for (let w of t.toLowerCase().match(/[a-z]+/g) || []) { w = KAMUS[w] ?? w; if (w.length < 4) continue; let h = 7; for (const c of w) h = (h * 31 + c.charCodeAt(0)) >>> 0; v[h % 384] += 1; } const n = Math.hypot(...v) || 1; return v.map((x) => x / n); };
+        export async function pipeline(task, model) {
+          window.__tf = { model }; window.__in = [];
+          return async (list) => { window.__in.push(...list); if (window.__lambat) await new Promise((r) => setTimeout(r, 30));
+            const out = new Float32Array(list.length * 384); list.forEach((t, i) => out.set(vek(t), i * 384)); return { data: out, dims: [list.length, 384] }; };
+        }` }));
+      await px.goto(SITE + "#periksa"); await ready(px);
+      // Naskah ±1.500 kalimat bergaya hasil ekstraksi PDF: baris terputus, nomor halaman, kepala halaman berulang.
+      const doc = await px.evaluate(() => {
+        const kota = ["Medan", "Padang", "Palembang", "Bandung", "Semarang", "Malang", "Kupang", "Ambon", "Jayapura", "Manado"];
+        const sents = [];
+        for (let i = 0; i < 1500; i++) sents.push("Pada tahun " + (1900 + i) + " warga " + kota[i % 10] + " membangun lumbung nomor " + i + " bersama aparat desa setempat.");
+        sents.splice(1400, 0, "Fotosintesis merupakan proses ketika tumbuhan hijau memakai matahari untuk mengubah air dan karbon dioksida menjadi glukosa dan oksigen.");
+        sents.splice(700, 0, "Menurut ahli, \"Photosynthesis is the process which green plants use sunlight to convert water into glucose\" kata mereka dalam laporan itu.");
+        const words = sents.join(" ").split(" "), lines = [];
+        for (let i = 0; i < words.length; i += 12) lines.push(words.slice(i, i + 12).join(" "));
+        const pages = []; for (let i = 0, pg = 1; i < lines.length; i += 40, pg++) pages.push("Laporan Desa Sejahtera 2024\n" + lines.slice(i, i + 40).join("\n") + "\n" + pg);
+        return { text: pages.join("\n\n"), n: sents.length };
+      });
+      await px.evaluate((t) => { $("#useCorpus").checked = false; S.userSources = [{ name: "Artikel Inggris", text: "Photosynthesis is the process by which green plants use sunlight to convert water and carbon dioxide into glucose and oxygen." }]; renderSources(); S.doc = null; setText(t); }, doc.text);
+      await px.waitForTimeout(1500);
+      // Pembersihan: nomor halaman & kepala halaman hilang, kalimat yang terpotong baris/halaman tersambung, posisi tetap tepat.
+      const cl = await px.evaluate(() => { const c = mlClean(S.text); return [/Laporan Desa Sejahtera/.test(c.text), /\n\d+\n/.test(c.text), splitSentences(c.text).length, c.map.every((m, i) => /\s/.test(c.text[i]) || S.text[m] === c.text[i])]; });
+      ok(!cl[0] && !cl[1] && cl[2] === doc.n && cl[3], "teks PDF tidak dibersihkan dengan benar: " + JSON.stringify(cl) + " vs " + doc.n);
+      await px.click('label[for="mlOk"]');
+      await px.waitForFunction(() => !document.querySelector("#mlRun").disabled, null, { timeout: 10000 });
+      await px.click("#mlRun");
+      await px.waitForFunction(() => window.ML && ML.res, null, { timeout: 120000 });
+      let r = await px.evaluate(() => { const c = mlClassify(ML.res), m = mlModel();
+        return { n: ML.res.n, notes: ML.res.notes, maxW: Math.max(...window.__in.map((t) => t.split(/\s+/).length)), lim: m.maxWords, pair: window.__in.some((t) => /setempat\. Pada tahun/.test(t)),
+          quoted: window.__in.some((t) => /Photosynthesis is the process which/.test(t)) || !window.__in.some((t) => /Menurut ahli/.test(t)), top: c.pairs[0] && [c.pairs[0].kind, c.pairs[0].tier], strong: c.strong, mid: c.mid, rect: document.querySelectorAll("#mlOut svg rect").length }; });
+      // Kalimat terjemahan ada di kalimat ke-1.401 (dulu kalimat setelah ke-1.200 dilewati diam-diam).
+      ok(r.n === doc.n && !r.notes.length, "tidak semua kalimat diperiksa: " + r.n + " dari " + doc.n + " " + JSON.stringify(r.notes));
+      ok(r.maxW <= r.lim && r.pair, "potongan melebihi batas token atau gabungan 2 kalimat tidak dibuat: " + JSON.stringify(r));
+      ok(!r.quoted, "isi kutipan langsung tetap dikirim ke model di mode Akademik, atau sisa kalimatnya ikut hilang");
+      ok(r.top && r.top[0] === "terjemahan" && r.top[1] === "kuat" && r.rect === 10, "terjemahan di akhir naskah tidak ditemukan: " + JSON.stringify(r.top));
+      // Slider sensitivitas: menggolongkan ulang tanpa menjalankan model lagi, tersimpan, dan menampilkan ambangnya.
+      const nIn = await px.evaluate(() => window.__in.length);
+      await px.evaluate(() => { const s = document.querySelector("#mlSens"); s.value = "-4"; s.dispatchEvent(new Event("input", { bubbles: true })); });
+      r = await px.evaluate(() => [mlThr(), document.querySelector("#mlSensVal").textContent, store("ct_ml_sens"), window.__in.length]);
+      ok(r[0].low > 0.9 && /lebih ketat/.test(r[1]) && /potensi parafrase bila skor ≥ 1[.,]02/.test(r[1]) && r[2] === "-4" && r[3] === nIn, "slider sensitivitas salah: " + JSON.stringify(r));
+      await px.evaluate(() => { const s = document.querySelector("#mlSens"); s.value = "0"; s.dispatchEvent(new Event("input", { bubbles: true })); });
+      // E5: model lain, ambang sendiri, awalan "query: " di naskah & sumber (anjuran E5 untuk tugas parafrase).
+      await px.selectOption("#mlModel", "e5"); await px.waitForTimeout(200);
+      await px.evaluate(() => { window.__lambat = true; }); await px.click("#mlRun");
+      await px.waitForFunction(() => window.__tf.model === "Xenova/multilingual-e5-small" && window.__in.length > 50, null, { timeout: 30000 });
+      ok(await px.isVisible("#mlStop") && await px.evaluate(() => window.__in.every((t) => t.indexOf("query: ") === 0)), "E5 tanpa awalan query: atau tombol Hentikan tidak tampil");
+      await px.click("#mlStop");
+      await px.waitForFunction(() => /Dihentikan/.test(document.querySelector("#mlStatus").textContent) && document.querySelector("#mlStop").hidden && !document.querySelector("#mlRun").disabled);
+      ok(await px.evaluate(() => mlKey() === "e5" && /potensi parafrase bila skor ≥ 0[.,]94/.test(document.querySelector("#mlSensVal").textContent)), "ambang E5 tidak dipakai");
+      await cx.close();
+    });
     await test("mode Umum/Akademik: filter daftar pustaka & kutipan ikut berubah, sakelar manual tersinkron, tersimpan", async () => {
       const { ctx: cm, page: pm } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
       await pm.goto(SITE + "#periksa"); await ready(pm);
@@ -1036,12 +1093,13 @@ async function download(page, selector) {
       // Sorotan hasil model AI memakai label awam (hasil model diisi langsung; model sungguhan diuji terpisah).
       await pd.evaluate(() => {
         const t = S.text, i = t.indexOf("Mikroplastik"), j = t.indexOf(".", i) + 1, k = t.indexOf("Beberapa"), l = t.indexOf(".", k) + 1;
-        ML.res = { n: 7, nSrc: 9, score: 40, fresh: 2, trans: 1, hist: [0, 0, 0, 0, 0, 0, 0, 0, 1, 2], notes: [], same: 3,
-          pairs: [{ sim: 0.94, doc: t.slice(i, j), pos: i, end: j, src: "Microplastics are tiny", si: 1, kind: "terjemahan" }, { sim: 0.87, doc: t.slice(k, l), pos: k, end: l, src: "Pemerintah daerah", si: 0, kind: "parafrase" }] };
+        const x = (doc, pos, end, sim, adj, src, si, lang) => ({ sim, adj, doc, pos, end, src, si, lang, lex: 0.1, words: 12, via: "kalimat" });
+        ML.res = { model: "minilm", n: 7, nUnits: 12, nSrc: 9, nSrcUnits: 15, nSources: 2, notes: [],
+          sents: [x(t.slice(i, j), i, j, 0.94, 1.3, "Microplastics are tiny", 1, true), x(t.slice(k, l), k, l, 0.87, 1.2, "Pemerintah daerah", 0, false)] };
         ML.text = t; renderMl(); renderHL(); renderDemoNote();
       });
       r = await pd.evaluate(() => [[...document.querySelectorAll("#hl mark.mlx")].map((m) => m.dataset.t), document.querySelector("#legend").textContent, document.querySelector("#mlOut").textContent]);
-      ok(r[0].length === 2 && r[0].some((x) => /^Terjemahan \(model AI, 94% mirip makna\)/.test(x)) && r[0].some((x) => /^Kemiripan makna \/ parafrase \(model AI/.test(x)), "sorotan model AI salah: " + JSON.stringify(r[0]));
+      ok(r[0].length === 2 && r[0].some((x) => /^Terjemahan \(model AI, 94% mirip makna\)/.test(x)) && r[0].some((x) => /^Parafrase kuat \(model AI/.test(x)), "sorotan model AI salah: " + JSON.stringify(r[0]));
       ok(/Ditemukan model AI/.test(r[1]) && /maknanya sama/.test(r[2]) && /terjemahan dari sumber berbahasa lain/.test(r[2]), "penjelasan awam tidak tampil");
       await pd.evaluate(() => { editor.value += " Tambahan."; editor.dispatchEvent(new Event("input")); });
       await pd.waitForTimeout(500);
@@ -1061,7 +1119,7 @@ async function download(page, selector) {
           window.__tf = { task, model, dtype: o.dtype };
           o.progress_callback({ status: "progress", file: "onnx/model_quantized.onnx", loaded: 60e6, total: 120e6 });
           await new Promise((r) => { window.__lanjut = r; });   // uji memeriksa bilah persentase, lalu melanjutkan
-          return async (list) => { const out = new Float32Array(list.length * 384); list.forEach((t, i) => out.set(vek(t), i * 384)); return { data: out }; };
+          return async (list) => { const out = new Float32Array(list.length * 384); list.forEach((t, i) => out.set(vek(t), i * 384)); return { data: out, dims: [list.length, 384] }; };
         }` })));
       await p8.goto(SITE + "#periksa"); await ready(p8);
       const EN = "Photosynthesis is the process by which green plants use sunlight to convert water and carbon dioxide into glucose and oxygen.";
@@ -1080,7 +1138,7 @@ async function download(page, selector) {
       ok(tfHits === 1 && await p8.evaluate(() => localStorage.getItem("ct_ml_ok")) === "1", "persetujuan tidak tersimpan");
       await p8.click("#mlRun");
       await p8.waitForSelector("#mlOut .mlstats", { timeout: 15000 });
-      const r = await p8.evaluate(() => [window.__tf, ML.res.same, ML.res.trans, ML.res.pairs[0].kind, document.querySelectorAll("#mlOut svg rect").length, document.querySelector("#mlOut .mlpair").textContent]);
+      const r = await p8.evaluate(() => { const c = mlClassify(ML.res); return [window.__tf, c.strong, c.trans, c.pairs[0].kind, document.querySelectorAll("#mlOut svg rect").length, document.querySelector("#mlOut .mlpair").textContent]; });
       ok(r[0].task === "feature-extraction" && r[0].model === "Xenova/paraphrase-multilingual-MiniLM-L12-v2" && r[0].dtype === "q8", "model yang dimuat salah: " + JSON.stringify(r[0]));
       ok(r[1] === 1 && r[2] === 1 && r[3] === "terjemahan", "terjemahan tidak ditemukan: " + JSON.stringify(r.slice(1, 4)));
       ok(r[4] === 10 && /Terjemahan/.test(r[5]) && /Artikel Inggris|Photosynthesis/.test(r[5]), "grafik/pasangan kalimat tidak tampil");
@@ -1088,7 +1146,7 @@ async function download(page, selector) {
       await p8.evaluate(() => setText(S.text + " Kalimat tambahan."));
       await p8.waitForFunction(() => !ML.res && !document.querySelector("#mlOut .mlstats") && /berubah/.test(document.querySelector("#mlStatus").textContent));
       // Model yang sudah tersimpan di cache browser langsung aktif tanpa menyalakan sakelar lagi; bisa dihapus.
-      await p8.evaluate(() => { localStorage.removeItem("ct_ml_ok"); return caches.open("transformers-cache").then((c) => c.put(ML_FILE, new Response("onnx"))); });
+      await p8.evaluate(() => { localStorage.removeItem("ct_ml_ok"); return caches.open("transformers-cache").then((c) => c.put(mlFile(), new Response("onnx"))); });
       await p8.reload(); await ready(p8);
       await p8.waitForFunction(() => document.querySelector("#mlOk").checked && /sudah tersimpan/.test(document.querySelector("#mlStatus").textContent));
       ok(await p8.isEnabled("#mlRun") && await p8.isVisible("#mlDel"), "model tersimpan tidak langsung aktif");
