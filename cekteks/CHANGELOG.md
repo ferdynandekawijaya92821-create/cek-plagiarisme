@@ -2,6 +2,25 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [4.11.1] - 2026-11-30
+### Diubah
+- **Pengaturan teknis hanya untuk pemilik.** Pengunjung tidak lagi melihat:
+  - pilihan mesin pencari ("13 sumber dipilih"), kedalaman pencarian, dan "Cek otomatis";
+  - kartu Pengaturan pencocokan, Identitas laporan, Jembatan, OpenAlex, Mesin pencari web, dan Pengecualian sumber
+    permanen di tab Sumber;
+  - tombol "Abaikan sumber" di hasil, yang bisa dipakai untuk menurunkan skor.
+- Pengunjung selalu memakai pengaturan bawaan. Pilihan lama yang tersimpan di browser mereka dikembalikan ke bawaan.
+- Status pencarian internet untuk pengunjung disederhanakan menjadi "Selesai. N halaman dari internet ikut
+  dibandingkan", tanpa jumlah permintaan gagal atau saran mengisi kunci API.
+- Pemilik membuka semua pengaturan lewat `…/#pemilik`, sama seperti sebelumnya.
+
+### Diperbaiki
+- Membuka `…/#pemilik` tidak lagi menampilkan panel pemilik, karena router halaman lebih dulu mengganti alamatnya ke
+  `#beranda`. Hash awal kini dibaca sebelum router berjalan.
+- Tautan "coba contoh teks" di area unggah kosong kini memuat contoh salinan/parafrase/terjemahan.
+- Hasil build membuang komentar blok JavaScript dan komentar HTML, sehingga halaman tetap di bawah anggaran 180 KB
+  terkompresi.
+
 ## [4.11.0] - 2026-11-30
 ### Diperbaiki: model AI hanya menemukan sedikit parafrase pada dokumen utuh
 Penyebab di kode lama:

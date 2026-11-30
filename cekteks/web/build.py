@@ -140,8 +140,12 @@ def build_standalone(app, pwa, site):
     js1 = app.index("</script>", js0)
     script = app[js0:js1]
     script = re.sub(r"(?m)^[ \t]*//[^\n]*\n", "", script)
+    script = re.sub(r"(?m)^[ \t]*/\*[\s\S]*?\*/[ \t]*\n", "", script)  # komentar blok yang dimulai di awal baris
     script = re.sub(r"(?m)^[ \t]+", "", script)  # indentasi awal baris (tidak ada string yang melintasi baris)
     app = app[:js0] + script + app[js1:]
+    # Komentar HTML di markup (sebelum skrip aplikasi) hanya catatan pengembang.
+    js0 = app.index('<script>\n"use strict";')
+    app = re.sub(r"<!--(?!\[).*?-->", "", app[:js0], flags=re.S) + app[js0:]
     head_end = app.index("</style>") + len("</style>")
     head, body = app[:head_end], app[head_end:]
     if pwa:
