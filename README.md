@@ -1,4 +1,4 @@
-# CekTeks: cek plagiarisme & deteksi AI (v4.10.0)
+# CekTeks: cek plagiarisme & deteksi AI (v4.11.0)
 
 CekTeks adalah situs dan aplikasi untuk memeriksa **kesamaan naskah** (plagiarisme) dan **kemungkinan tulisan AI**
 pada skripsi, jurnal, dan tugas berbahasa Indonesia atau Inggris. Hasilnya berupa laporan PDF ber-QR.
@@ -23,6 +23,8 @@ CekTeks tidak berafiliasi dengan Turnitin. Skor kesamaan dan skor AI adalah alat
   - *Kemiripan makna di perangkat*: model `paraphrase-multilingual-MiniLM-L12-v2` menemukan parafrase dan terjemahan.
     Unduhannya sekitar 130 MB dan hanya dimulai setelah pengguna menyalakan sakelar persetujuan, disertai bilah
     persentase. Setelah itu model jalan offline.
+    Semua kalimat diperiksa bertahap, termasuk gabungan 2 kalimat berurutan. Hasilnya bertingkat (parafrase kuat /
+    potensi parafrase) dengan slider sensitivitas, dan ada pilihan model MiniLM (bawaan) atau E5.
   - *Gaya tulisan oleh Claude (online, opsional)*: lewat fungsi server Supabase. Kunci API hanya ada di server.
 - **Akun**:
   - login Google atau email (Supabase, kata sandi bcrypt, Row Level Security), atau akun offline terenkripsi;

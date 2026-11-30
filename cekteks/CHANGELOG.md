@@ -2,6 +2,77 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [4.11.0] - 2026-11-30
+### Diperbaiki: model AI hanya menemukan sedikit parafrase pada dokumen utuh
+Penyebab di kode lama:
+- **Batas tersembunyi.**
+  - Hanya 1.200 kalimat pertama naskah dan 6.000 kalimat sumber yang dibaca model.
+  - Sumber yang punya kata sama didahulukan, sehingga sumber parafrase murni yang tidak punya kata sama paling dulu
+    terpotong.
+  - Skripsi 60 halaman (±2.500 kalimat) kehilangan lebih dari separuh isinya.
+- **Teks PDF tidak dibersihkan.**
+  - Pindah halaman memotong kalimat menjadi dua.
+  - Nomor halaman dan kepala halaman menempel ke kalimat.
+  - Potongan kalimat di bawah 6 kata dibuang.
+- **Satu kalimat dibandingkan dengan satu kalimat saja.** Parafrase yang menggabungkan atau memecah kalimat sumber
+  kehilangan kemiripan. Kalimat panjang juga terpotong diam-diam oleh batas token model (128 token).
+- **Satu ambang kaku 0,80** untuk sorotan dan skor. Pada set uji, separuh parafrase asli punya skor 0,63–0,82.
+
+### Diubah
+- **Pembersihan teks sebelum dipecah menjadi kalimat** (khusus untuk model; naskah asli dan posisi sorotan tidak
+  berubah):
+  - baris dan halaman yang terputus di tengah kalimat disambung;
+  - kata yang dipenggal ("pen-/didikan") disatukan;
+  - spasi ganda dirapatkan;
+  - nomor halaman ("12", "- 12 -", "Halaman 3 dari 20", "iv") dibuang;
+  - kepala/kaki halaman yang berulang di tepi halaman dibuang;
+  - judul dipisah dari kalimat.
+- **Tanpa batas tersembunyi.** Semua kalimat naskah dan semua kalimat sumber dibaca model.
+  - Model berjalan di Web Worker per kelompok kecil, dengan bilah kemajuan dan tombol Hentikan.
+  - Vektor sumber disimpan di memori, sehingga analisis ulang lebih cepat.
+- **Jendela geser.** Setiap kalimat dibandingkan sendiri-sendiri dan juga sebagai gabungan 2 kalimat berurutan.
+  - Gabungan baru dihitung bila lebih mirip daripada masing-masing kalimatnya.
+  - Kalimat yang terlalu panjang dipotong dengan tumpang tindih: maksimal 80 kata untuk MiniLM (batas 128 token)
+    dan 200 kata untuk E5.
+- **Tanpa saringan kata.** Semua sumber dibandingkan dengan model, termasuk yang tidak punya kata yang sama.
+- **Skor terkoreksi dan ambang bertingkat.**
+  - Skor = kemiripan terbaik + selisihnya dari rata-rata 10 kecocokan teratas. Kalimat yang hanya setopik mirip
+    dengan banyak kalimat sumber sekaligus, sedangkan parafrase menonjol pada satu kalimat.
+  - Golongan: "Parafrase kuat" dan "Potensi parafrase (kemiripan sedang)", juga "Terjemahan" dan "Sama persis".
+  - Slider sensitivitas (9 tingkat) menggolongkan ulang hasil tanpa menjalankan model lagi.
+- **Mode Akademik:** isi kutipan langsung dibuang dari teks yang dibaca model, dan sisa kalimatnya tetap diperiksa.
+- **Pilihan model E5** (`Xenova/multilingual-e5-small`).
+  - Memakai awalan `query: ` di naskah dan sumber, sesuai kartu model E5 untuk tugas simetris seperti parafrase.
+    Awalan `passage: ` hanya untuk pencarian dokumen dan pada uji kami tidak lebih baik.
+  - MiniLM tetap bawaan karena lebih tajam untuk bahasa Indonesia (lihat angka di bawah).
+
+### Pengukuran (model sungguhan di Chromium)
+- **Set uji pasangan kalimat** (15 parafrase, 5 terjemahan, 15 kalimat setopik yang bukan plagiat):
+
+  | Model | AUC pemisahan parafrase dari kalimat setopik |
+  |---|---|
+  | MiniLM | 0,996 |
+  | E5 (`query:`/`query:`) | 0,933 |
+  | E5 (`query:`/`passage:`) | 0,933 |
+
+- **Naskah panjang bergaya PDF** (±27.000 kata, 74 halaman, kepala dan nomor halaman, baris 11 kata). Disisipi
+  15 parafrase, 5 terjemahan, dan 15 kalimat setopik yang bukan plagiat. Sumbernya juga artikel bertopik Indonesia.
+  - Ambang bawaan dipilih dari naskah ini: MiniLM potensi ≥ 0,90 dan kuat ≥ 1,02; E5 potensi ≥ 0,94 dan kuat ≥ 0,97.
+  - Pada jumlah alarm palsu ±30, MiniLM menangkap 17/19 kalimat sisipan dan E5 11/19.
+  - Ambang mentah 0,65 tanpa koreksi menghasilkan 143 alarm palsu pada naskah yang sama.
+
+  | | Versi lama | Versi 4.11.0 |
+  |---|---|---|
+  | Kalimat yang dibaca model | 1.200 dari 1.314 | semua 1.284 kalimat (setelah dibersihkan) |
+  | Parafrase ditandai | 10 dihitung + 1 hanya didaftar | 10 kuat + 1 potensi |
+  | Terjemahan | 4 + 1 | 5 kuat |
+  | Kalimat setopik yang bukan plagiat ikut ditandai | 0 | 0 |
+  | Kalimat lain ditandai | 3 + 42 | 2 kuat + 25 potensi |
+  | Jeda layar terlama | ±5 detik | 94 ms |
+  | Waktu | 135 dtk | 332 dtk (lebih banyak potongan, tanpa batas) |
+
+- **Contoh teks:** kalimat parafrase kedua kini juga tertangkap sebagai potensi parafrase.
+
 ## [4.10.0] - 2026-11-30
 ### Ditambahkan
 - **Mode pemeriksaan Umum dan Akademik**, di Beranda dan di atas naskah pada halaman Periksa. Pilihan mode tersimpan
