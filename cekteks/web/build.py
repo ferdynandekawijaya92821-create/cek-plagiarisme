@@ -105,7 +105,7 @@ def jsonld(site):
     qa = [
         ("Bagaimana cara cek plagiarisme online di CekTeks?", "Unggah PDF atau Word, atau tempel teks. CekTeks membandingkan naskah dengan jurnal, repositori kampus, dan halaman web, menandai kalimat yang mirip beserta sumbernya, lalu membuat laporan PDF."),
         ("Apakah CekTeks sama dengan Turnitin?", "Tidak. CekTeks adalah alternatif untuk cek mandiri dan tidak berafiliasi dengan Turnitin. CekTeks memakai sumber terbuka seperti Wikipedia, OpenAlex, Crossref, DOAJ, dan repositori kampus, sehingga skornya bisa berbeda dengan Turnitin."),
-        ("Berapa biaya cek plagiarisme di CekTeks?", "Pemeriksaan mandiri bisa dicoba gratis. Jasa pemeriksaan dengan laporan dari kami mulai Rp3.000 per naskah, dibayar lewat QRIS."),
+        ("Berapa biaya cek plagiarisme di CekTeks?", "Setiap perangkat mendapat 1 pemeriksaan gratis. Naskah berikutnya mulai Rp3.000 per naskah, dibayar lewat QRIS."),
         ("Apakah CekTeks bisa mendeteksi tulisan AI seperti ChatGPT?", "Bisa memperkirakan. CekTeks menilai gaya tulisan per bagian naskah dan menandai bagian yang terbaca seperti buatan AI. Hasilnya perkiraan, bukan bukti pasti."),
     ]
     faq = {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in qa]}
@@ -126,6 +126,9 @@ def minify_css(css):
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     css = re.sub(r"\s+", " ", css)
     css = re.sub(r"\s*([{};,>])\s*", r"\1", css)
+    # Spasi setelah titik dua hanya dirapatkan di dalam blok deklarasi ("color: red" -> "color:red"), tidak di
+    # selektor, karena di selektor spasi sebelum ":" bermakna (mis. "div :first-child").
+    css = re.sub(r"\{([^{}]*)\}", lambda m: "{" + re.sub(r":\s+", ":", m.group(1)) + "}", css)
     return css.replace(";}", "}").strip()
 
 
