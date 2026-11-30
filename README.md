@@ -1,4 +1,4 @@
-# CekTeks: cek plagiarisme & deteksi AI (v4.9.1)
+# CekTeks: cek plagiarisme & deteksi AI (v4.10.0)
 
 CekTeks adalah situs dan aplikasi untuk memeriksa **kesamaan naskah** (plagiarisme) dan **kemungkinan tulisan AI**
 pada skripsi, jurnal, dan tugas berbahasa Indonesia atau Inggris. Hasilnya berupa laporan PDF ber-QR.
@@ -9,6 +9,10 @@ CekTeks tidak berafiliasi dengan Turnitin. Skor kesamaan dan skor AI adalah alat
 
 ## Fitur utama
 
+- **Mode pemeriksaan**:
+  - *Umum*: untuk artikel, tulisan pribadi, dan dokumen kerja. Semua teks dihitung dan tampilannya ringkas.
+  - *Akademik*: daftar pustaka/References dan kutipan langsung tidak dihitung, dan ada cek sitasi.
+  - Filter keduanya tetap bisa diubah manual.
 - **Cek plagiarisme**:
   - mencocokkan naskah dengan sumber internet (Wikipedia, OpenAlex, Crossref, DOAJ, dan lainnya), bank naskah, serta
     sumber yang diunggah sendiri;
@@ -29,13 +33,17 @@ CekTeks tidak berafiliasi dengan Turnitin. Skor kesamaan dan skor AI adalah alat
 
 ## Cara memakai
 
-1. Buka situsnya, lalu masuk atau daftar agar riwayat pemeriksaan tersimpan di akun Anda.
-2. Di **Periksa**, tempel teks atau unggah berkas (PDF, Word, ODT, PPTX, RTF, HTML, TXT). Skor langsung muncul.
-3. Tekan **Cek di internet** untuk membandingkan dengan sumber daring.
-4. Opsional, di kartu **Analisis model AI**:
+1. Belum pernah mencoba? Tekan **Coba contoh teks** untuk melihat salinan persis, parafrase, dan terjemahan dikenali.
+2. Pilih **Mode pemeriksaan**: Umum atau Akademik.
+3. Masuk atau daftar agar riwayat pemeriksaan tersimpan di akun Anda.
+4. Tempel teks, atau seret dan pilih berkas (PDF, Word, ODT, PPTX, RTF, HTML, TXT). Berkas dibaca di browser dan
+   tidak diunggah ke server. Skor langsung muncul, dan kalimat yang ditandai diberi label *Sama persis*,
+   *Kemiripan makna / parafrase*, atau *Terjemahan*. Ketuk sorotan untuk melihat penjelasannya.
+5. Tekan **Cek di internet** untuk membandingkan dengan sumber daring.
+6. Opsional, di kartu **Analisis model AI**:
    - nyalakan **Izinkan unduhan model AI**, lalu tekan **Jalankan model** untuk mencari parafrase atau terjemahan;
    - tekan **Analisis dengan Claude** bila fitur itu sudah dipasang.
-5. Tekan **Unduh laporan PDF**.
+7. Tekan **Unduh laporan PDF**.
 
 ## Cara memasang dan menjalankan
 

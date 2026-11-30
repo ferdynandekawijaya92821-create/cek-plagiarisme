@@ -145,6 +145,8 @@ async function download(page, selector) {
     ok(r[0] > 50, "parafrase hanya " + r[0] + "%");
     ok(/Pemanasan global/.test(r[1] || ""), "sumber parafrase salah: " + r[1]);
     ok(await page.locator("#hl mark.para").count() > 0, "sorotan parafrase tidak tampil");
+    const lab = await page.evaluate(() => [document.querySelector("#hl mark.para").dataset.t, document.querySelector("#legend").textContent]);
+    ok(/^Kemiripan makna \/ parafrase · sumber \d+:/.test(lab[0]) && /Sama persis/.test(lab[1]) && /Kemiripan makna \/ parafrase/.test(lab[1]), "label awam parafrase salah: " + lab);
     await page.evaluate((t) => setText(t), "Kemarin aku ke pasar sama ibu. Rame banget! Mau beli cabai aja antrinya panjang, padahal cuma dua ons. Ibu sih santai, malah ngobrol sama penjual sayur langganannya soal harga bawang yang naik lagi.");
     await page.waitForTimeout(500);
     ok(await page.evaluate(() => S.plag.score) === 0, "teks yang tidak berhubungan ikut ditandai");
@@ -742,7 +744,8 @@ async function download(page, selector) {
   });
   await test("sorotan AI per kalimat tampil", async () => {
     await page.click("#tab-periksa");
-    await page.click("#sampleBtn"); await page.waitForTimeout(400);
+    // Tombol "Coba contoh" kini memuat contoh salinan/parafrase/terjemahan; teks bergaya AI dimuat langsung.
+    await page.evaluate(() => { S.doc = null; setText(SAMPLE, true); }); await page.waitForTimeout(400);
     await page.click("#hlAi");
     ok(await page.locator("#hl mark.a1, #hl mark.a2, #hl mark.a3").count() > 0, "kalimat AI tidak disorot");
     await page.click("#hlPlag");
@@ -979,6 +982,71 @@ async function download(page, selector) {
         v.login.supabase_anon_key = "sb_secret_abcdefghijklmnopqrstuvwxyz"; localStorage.setItem("ct_site_preview", JSON.stringify(v)); const r = cloudCfg(); localStorage.setItem("ct_site_preview", keep); return r; });
       ok(sec === null, "kunci rahasia Supabase tidak ditolak");
       await c7.close();
+    });
+    await test("mode Umum/Akademik: filter daftar pustaka & kutipan ikut berubah, sakelar manual tersinkron, tersimpan", async () => {
+      const { ctx: cm, page: pm } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+      await pm.goto(SITE + "#periksa"); await ready(pm);
+      const st = () => pm.evaluate(() => [document.documentElement.dataset.cmode, $("#fBib").checked, $("#fQuote").checked, $("#qBib").checked, $("#qQuote").checked,
+        getComputedStyle($("#citeCard")).display, document.querySelector("#cmodeBar .cmode-d").textContent]);
+      let r = await st();
+      ok(r[0] === "akademik" && r[1] && r[2] && r[3] && r[4] && r[5] !== "none" && /Daftar pustaka/.test(r[6]), "bawaan bukan mode Akademik: " + r);
+      // Naskah dengan kutipan langsung yang disalin dari sumber + daftar pustaka berisi kalimat sumber.
+      await pm.evaluate(() => {
+        const src = "Sampah plastik menjadi salah satu masalah lingkungan terbesar di Indonesia karena sebagian besar tidak terkelola dengan baik.";
+        S.userSources = [{ name: "Sumber uji", text: src }]; renderSources(); $("#useCorpus").checked = false; S.doc = null;
+        setText("Menurut peneliti, \"" + src + "\" Pendapat ini saya setujui karena di kampung kami selokan selalu penuh botol bekas setiap musim hujan datang.\n\n" +
+          "Kami juga mencatat jumlah botol yang terkumpul setiap minggu bersama karang taruna dan ketua RT setempat.\n\nDaftar Pustaka\n" + src);
+      });
+      await pm.waitForTimeout(500);
+      const akad = await pm.evaluate(() => S.plag.score);
+      await pm.click('#cmodeBar button[data-cmode="umum"]'); await pm.waitForTimeout(500);
+      r = await st(); const umum = await pm.evaluate(() => S.plag.score);
+      ok(r[0] === "umum" && !r[1] && !r[2] && !r[3] && !r[4] && r[5] === "none" && /Semua teks/.test(r[6]), "mode Umum tidak diterapkan: " + r);
+      ok(akad === 0 && umum > 20, "filter kutipan/daftar pustaka tidak berpengaruh: akademik " + akad + "%, umum " + umum + "%");
+      ok(await pm.getAttribute('.hero-mode button[data-cmode="umum"]', "aria-pressed") === "true", "pilihan mode di Beranda tidak ikut berubah");
+      await pm.click('label[for="qQuote"]'); await pm.waitForTimeout(300);
+      r = await st(); ok(r[2] && r[4] && /diubah manual/.test(r[6]), "sakelar manual tidak tersinkron: " + r);
+      await pm.reload(); await ready(pm);
+      r = await st(); ok(r[0] === "umum" && !r[1] && !r[2], "mode tidak tersimpan: " + r);
+      await pm.click('#cmodeBar button[data-cmode="akademik"]'); r = await st(); ok(r[1] && r[2], "kembali ke Akademik gagal");
+      await cm.close();
+    });
+    await test("unggah: berkas yang dijatuhkan di Beranda dibaca di browser dan membuka halaman Periksa", async () => {
+      const { ctx: cu, page: pu } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+      const reqs = []; pu.on("request", (q) => { if (q.method() !== "GET") reqs.push(q.url()); });
+      await pu.goto(SITE); await ready(pu);
+      ok(await pu.isVisible("#view-beranda") && /tidak diunggah ke server/.test(await pu.textContent(".hero-n")), "Beranda/keterangan privasi tidak tampil");
+      await pu.evaluate(() => {
+        const dt = new DataTransfer(); dt.items.add(new File(["Laporan magang saya di koperasi desa berisi catatan harian selama tiga bulan bekerja di bagian simpan pinjam."], "laporan-magang.txt", { type: "text/plain" }));
+        for (const t of ["dragenter", "dragover", "drop"]) document.querySelector(".hero").dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt }));
+      });
+      await pu.waitForFunction(() => document.querySelector("#view-periksa").classList.contains("on") && /koperasi desa/.test(S.text), null, { timeout: 10000 });
+      ok((await pu.textContent("#docTitle")).includes("laporan-magang"), "nama berkas tidak tampil");
+      ok(reqs.length === 0, "naskah dikirim ke server: " + reqs.join(", "));
+      await cu.close();
+    });
+    await test("coba contoh teks: salinan persis, parafrase & terjemahan, sumber contoh tidak tersimpan, label awam", async () => {
+      const { ctx: cd, page: pd } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+      await pd.goto(SITE); await ready(pd);
+      await pd.click("#homeSample"); await pd.waitForTimeout(600);
+      let r = await pd.evaluate(() => [S.demo, S.plag.matched.map((m) => m.name), document.querySelector("#hl mark").dataset.t, $("#demoNote").textContent, store("ct_sources") || "[]"]);
+      ok(r[0] && r[1].length === 1 && /Contoh sumber A/.test(r[1][0]), "contoh tidak membandingkan dengan sumber contoh: " + JSON.stringify(r[1]));
+      ok(/^Sama persis · sumber 1:/.test(r[2]) && /Terjemahan/.test(r[3]) && /Kemiripan makna/.test(r[3]), "label/penjelasan contoh salah: " + r[2]);
+      ok(!/Contoh sumber/.test(r[4]) && await pd.isVisible("#demoMl"), "sumber contoh tersimpan atau tombol model tidak tampil");
+      // Sorotan hasil model AI memakai label awam (hasil model diisi langsung; model sungguhan diuji terpisah).
+      await pd.evaluate(() => {
+        const t = S.text, i = t.indexOf("Mikroplastik"), j = t.indexOf(".", i) + 1, k = t.indexOf("Beberapa"), l = t.indexOf(".", k) + 1;
+        ML.res = { n: 7, nSrc: 9, score: 40, fresh: 2, trans: 1, hist: [0, 0, 0, 0, 0, 0, 0, 0, 1, 2], notes: [], same: 3,
+          pairs: [{ sim: 0.94, doc: t.slice(i, j), pos: i, end: j, src: "Microplastics are tiny", si: 1, kind: "terjemahan" }, { sim: 0.87, doc: t.slice(k, l), pos: k, end: l, src: "Pemerintah daerah", si: 0, kind: "parafrase" }] };
+        ML.text = t; renderMl(); renderHL(); renderDemoNote();
+      });
+      r = await pd.evaluate(() => [[...document.querySelectorAll("#hl mark.mlx")].map((m) => m.dataset.t), document.querySelector("#legend").textContent, document.querySelector("#mlOut").textContent]);
+      ok(r[0].length === 2 && r[0].some((x) => /^Terjemahan \(model AI, 94% mirip makna\)/.test(x)) && r[0].some((x) => /^Kemiripan makna \/ parafrase \(model AI/.test(x)), "sorotan model AI salah: " + JSON.stringify(r[0]));
+      ok(/Ditemukan model AI/.test(r[1]) && /maknanya sama/.test(r[2]) && /terjemahan dari sumber berbahasa lain/.test(r[2]), "penjelasan awam tidak tampil");
+      await pd.evaluate(() => { editor.value += " Tambahan."; editor.dispatchEvent(new Event("input")); });
+      await pd.waitForTimeout(500);
+      ok(await pd.evaluate(() => !S.demo && !allSources().some((x) => x.demo)), "sumber contoh tetap dipakai setelah naskah diubah");
+      await cd.close();
     });
     await test("model AI di perangkat: unduhan hanya setelah persetujuan dengan persentase, cache langsung aktif, parafrase & terjemahan ditemukan, grafik dan pasangan kalimat tampil, hasil dihapus saat naskah berubah", async () => {
       const { ctx: c8, page: p8 } = await newPage(browser, { viewport: { width: 1280, height: 900 } });

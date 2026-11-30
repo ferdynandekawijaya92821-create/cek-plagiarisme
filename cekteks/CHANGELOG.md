@@ -2,6 +2,35 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [4.10.0] - 2026-11-30
+### Ditambahkan
+- **Mode pemeriksaan Umum dan Akademik**, di Beranda dan di atas naskah pada halaman Periksa. Pilihan mode tersimpan
+  di perangkat.
+  - **Akademik** (bawaan): daftar pustaka (Daftar Pustaka / References / Bibliography) dan kutipan langsung (teks
+    dalam tanda kutip) tidak dihitung, dan kartu cek sitasi tampil.
+  - **Umum**: semua teks dihitung dan tampilannya lebih ringkas, tanpa kartu sitasi. Cocok untuk artikel, tulisan
+    pribadi, dan dokumen kerja.
+  - Sakelar manual "Abaikan daftar pustaka" dan "Abaikan kutipan langsung" ada di sebelah pilihan mode dan selalu
+    sama dengan pengaturan di tab Sumber. Bila filter diubah manual, keterangan mode menyebutkannya.
+- **Seret-lepas berkas juga di Beranda.** Berkas langsung dibaca dan halaman Periksa terbuka. Beranda dan area
+  unggah kini menyebutkan bahwa berkas dibaca di browser dan tidak diunggah ke server. Uji e2e memastikan tidak ada
+  permintaan keluar saat berkas dibaca.
+- **Tombol "Coba contoh teks"** di Beranda, toolbar naskah, dan area unggah kosong.
+  - Naskah contoh berisi salinan persis, parafrase, terjemahan dari artikel bahasa Inggris, dan satu paragraf asli.
+    Naskah ini dibandingkan dengan dua sumber contoh yang tidak ikut tersimpan di daftar sumber pengguna.
+  - Kotak penjelasan menerangkan isi contoh dan punya tombol untuk mengunduh model AI di perangkat lalu langsung
+    mencari terjemahan. Labelnya menyebut ukuran unduhan.
+  - Diuji dengan model sungguhan: salinan ditemukan oleh pencocokan kata, sedangkan parafrase (87%) dan dua kalimat
+    terjemahan (94% dan 93%) ditemukan oleh model AI. Paragraf asli tidak ditandai.
+
+### Diubah
+- **Label bahasa awam pada setiap kalimat yang ditandai.**
+  - Sorotan naskah memakai "Sama persis · sumber N" dan "Kemiripan makna / parafrase · sumber N".
+  - Kalimat yang hanya ditemukan model AI ikut disorot dengan garis titik ungu, dengan label "Terjemahan (model AI,
+    94% mirip makna)" atau "Kemiripan makna / parafrase (model AI …)" beserta penjelasan singkat.
+  - Keterangan warna menjelaskan ketiga jenis sorotan.
+  - Pasangan kalimat di kartu model AI kini diberi penjelasan, misalnya "Kata-katanya berbeda, tetapi maknanya sama".
+
 ## [4.9.1] - 2026-11-30
 ### Diubah
 - **Unduhan model AI di perangkat kini perlu persetujuan.**
