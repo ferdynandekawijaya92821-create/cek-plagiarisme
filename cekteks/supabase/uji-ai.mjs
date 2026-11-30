@@ -1,7 +1,7 @@
 // Uji fungsi server analisis-ai tanpa biaya: SDK Anthropic sungguhan dipakai, tetapi jaringannya diganti tiruan
 // sehingga tidak ada panggilan API berbayar. Jalankan: cd cekteks/supabase && npm ci && npm test
 import Anthropic from "@anthropic-ai/sdk";
-import { buatHandler, MODEL, SKEMA } from "./functions/analisis-ai/inti.ts";
+import { bacaPengaturanModel, buatHandler, MODEL_BAWAAN, SKEMA } from "./functions/analisis-ai/inti.ts";
 
 let lolos = 0, gagal = 0;
 async function uji(nama, fn) {
@@ -18,7 +18,7 @@ const fetchTiruan = async (url, init) => {
 };
 const anthropic = new Anthropic({ apiKey: "sk-ant-uji", fetch: fetchTiruan, maxRetries: 0 });
 const pesanClaude = (teks, stop = "end_turn") => [200, {
-  id: "msg_uji", type: "message", role: "assistant", model: MODEL, stop_reason: stop, stop_sequence: null,
+  id: "msg_uji", type: "message", role: "assistant", model: MODEL_BAWAAN, stop_reason: stop, stop_sequence: null,
   content: [{ type: "text", text: teks }], usage: { input_tokens: 100, output_tokens: 50 },
 }];
 const HASIL = { skor_ai: 140, keyakinan: "sedang", ringkasan: "Naskah cenderung seragam.", ciri_ai: ["Frasa penutup klise"], ciri_manusia: [],
@@ -35,7 +35,8 @@ const supabaseUntuk = (token) => ({
     kuota.set(token, n); return { data: batas - n, error: null };
   },
 });
-const handler = buatHandler({ anthropic, supabaseUntuk, batasHarian: 2, asal: ["https://cekplagiarismeteks.id"] });
+const dasar = { anthropic, supabaseUntuk, batasHarian: 2, asal: ["https://cekplagiarismeteks.id"], model: bacaPengaturanModel("", "") };
+let handler = buatHandler(dasar);
 const minta = (body, { token = "baik", origin = "https://cekplagiarismeteks.id", method = "POST" } = {}) => handler(new Request("https://x.supabase.co/functions/v1/analisis-ai", {
   method, headers: { ...(token ? { authorization: "Bearer " + token } : {}), ...(origin ? { origin } : {}), "content-type": "application/json" },
   body: method === "POST" ? JSON.stringify(body) : undefined,
@@ -96,6 +97,23 @@ await uji("penolakan Claude, jawaban terpotong, dan galat API dijawab dengan pes
   let r = await minta({ paragraf: P }); ok(r.status === 503 && /sibuk/.test((await r.json()).pesan), "batas API tidak ditangani");
   kuota.clear(); jawabanApi = () => [401, { type: "error", error: { type: "authentication_error", message: "bad key" } }];
   r = await minta({ paragraf: P }); const j = await r.json(); ok(r.status === 503 && !/bad key/.test(j.pesan), "galat kunci bocor ke pengguna");
+});
+await uji("model utama & cadangan dibaca dari ANTHROPIC_MODEL / ANTHROPIC_FALLBACK_MODEL", async () => {
+  const d = bacaPengaturanModel(undefined, undefined);
+  ok(d.model === "claude-opus-5-5" && d.cadangan === "default", "bawaan salah: " + JSON.stringify(d));
+  ok(bacaPengaturanModel(" claude-sonnet-5-5 ", "none").cadangan === null, "'none' tidak mematikan cadangan");
+  for (const [m, c] of [["gpt-4o", ""], ["claude-opus-5-5", "claude opus"], ["claude-opus-5-5", "claude-opus-5-5"]]) {
+    let gagalBaca = false; try { bacaPengaturanModel(m, c); } catch { gagalBaca = true; }
+    ok(gagalBaca, "nilai tidak valid diterima: " + m + " / " + c);
+  }
+  kuota.clear(); jawabanApi = () => pesanClaude(JSON.stringify(HASIL));
+  handler = buatHandler({ ...dasar, model: bacaPengaturanModel("claude-sonnet-5-5", "claude-sonnet-5") });
+  let r = await minta({ paragraf: P }), j = await r.json();
+  ok(r.status === 200 && terakhir.body.model === "claude-sonnet-5-5" && JSON.stringify(terakhir.body.fallbacks) === '[{"model":"claude-sonnet-5"}]' && j.model === "claude-sonnet-5-5", "model dari pengaturan tidak dipakai: " + JSON.stringify(terakhir.body.fallbacks));
+  kuota.clear(); handler = buatHandler({ ...dasar, model: bacaPengaturanModel("claude-opus-5-5", "none") });
+  r = await minta({ paragraf: P });
+  ok(r.status === 200 && !("fallbacks" in terakhir.body) && !terakhir.headers.get("anthropic-beta"), "cadangan tidak dimatikan");
+  handler = buatHandler(dasar);
 });
 console.log(`\n${lolos} lolos, ${gagal} gagal`);
 process.exit(gagal ? 1 : 0);

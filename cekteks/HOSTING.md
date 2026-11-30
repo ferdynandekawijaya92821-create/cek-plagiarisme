@@ -12,7 +12,7 @@ CekTeks bisa diakses dengan beberapa cara. Semuanya memakai aplikasi yang sama.
 
 Tanpa internet, semua pemeriksaan offline tetap berjalan: kesamaan dengan bank naskah dan sumber sendiri, deteksi AI
 statistik, sitasi, kode program, laporan PDF, dan **model AI di perangkat** (kemiripan makna, parafrase, dan terjemahan).
-Model AI perlu diunduh sekali, sekitar 120 MB, saat pertama kali dijalankan dengan internet. Setelah itu model
+Model AI perlu diunduh sekali, sekitar 130 MB, saat pertama kali dijalankan dengan internet. Setelah itu model
 tersimpan di perangkat.
 
 Yang tetap butuh internet:

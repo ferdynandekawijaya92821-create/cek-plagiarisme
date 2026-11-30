@@ -2,6 +2,24 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [4.9.1] - 2026-11-30
+### Diubah
+- **Unduhan model AI di perangkat kini perlu persetujuan.**
+  - Ada sakelar "Izinkan unduhan model AI (±130 MB, sekali saja)". Sebelum sakelar dinyalakan, tidak ada berkas
+    model yang diunduh dan tombol Jalankan model mati.
+  - Saat sakelar dinyalakan, unduhan langsung dimulai dengan bilah kemajuan berisi persentase dan ukuran
+    (misalnya "48% · mengunduh 62,5 MB / 129,1 MB").
+  - Bila sambungan terdeteksi sebagai data seluler atau mode hemat data, pengguna diberi peringatan.
+  - Bila model sudah tersimpan di cache browser, sakelar langsung aktif saat halaman dibuka.
+  - Ada tautan "Hapus model dari perangkat" untuk membebaskan ruang.
+- **Model Claude di fungsi server `analisis-ai` bisa diatur lewat rahasia Supabase**, tanpa mengubah kode:
+  - `ANTHROPIC_MODEL`: model utama, bawaan `claude-opus-5-5`.
+  - `ANTHROPIC_FALLBACK_MODEL`: nama model cadangan, `default` (bawaan, API memilih sendiri), atau `none` untuk
+    mematikan cadangan.
+  - Nilai yang tidak valid ditolak saat fungsi dimulai.
+- **Proyek lama Kalori CLI Manager dipindahkan ke `archive/kalori-cli/`**: zip, CSV, log, gambar, `requirements.txt`,
+  dan README-nya. `README.md` utama kini menjelaskan CekTeks dan cara memakainya.
+
 ## [4.9.0] - 2026-11-27
 ### Ditambahkan
 - **Kartu "Analisis model AI"** di hasil pemeriksaan, dengan grafik dan tabel hasil.
