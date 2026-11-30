@@ -1376,6 +1376,23 @@ h1, h2, h3 { font-family: var(--f-display); font-optical-sizing: auto; letter-sp
 .mlprog { display: grid; gap: 5px; }
 .mlprog .progress { height: 8px; }
 .mlpct { font: 500 12.5px var(--f-mono); color: var(--muted); white-space: nowrap; }
+
+/* v4.10.0: mode pemeriksaan, contoh, label awam */
+.cmode { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2); font-size: 13.5px; }
+.cmode .toggle { font-size: 13px; gap: 8px; }
+.cmode-l { font-weight: 600; }
+.cmode .cmode-d { flex-basis: 100%; font-size: 12.5px; line-height: 1.45; }
+.hero-mode { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-top: 14px; font-size: 14px; }
+.hero-mode > span:first-child { font-weight: 600; }
+.hero-mode .cmode-d { flex-basis: 100%; font-size: 13px; }
+html[data-cmode="umum"] #citeCard { display: none; }
+.demonote { display: grid; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: var(--r); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); font-size: 13.5px; line-height: 1.5; }
+.demonote ul { margin: 0; padding-left: 18px; }
+.demonote .btn { justify-self: start; }
+#hl mark.mlx { background: transparent; border-bottom: 2px dotted #8a4fd1; }
+.lk-ml { display: inline-block; width: 16px; height: 0; border-bottom: 2px dotted #8a4fd1; vertical-align: middle; margin: 0 4px 0 8px; }
+.mlwhy { margin: 0; font-size: 12.5px; color: var(--muted); }
+.mlk-sama { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 </style>
 
 <aside class="side" id="side" aria-label="Menu utama">
@@ -1449,9 +1466,10 @@ h1, h2, h3 { font-family: var(--f-display); font-optical-sizing: auto; letter-sp
           <label class="btn primary lg" for="homeFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Unggah naskah</label>
           <input type="file" id="homeFile" class="sr-only" accept=".pdf,.docx,.doc,.odt,.pptx,.rtf,.txt,.md,.html,.htm,.csv,text/plain,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
           <button type="button" class="btn lg" id="homePaste">Tempel teks</button>
-          <button type="button" class="linkbtn" id="homeSample">atau coba dengan teks contoh</button>
+          <button type="button" class="btn lg" id="homeSample">Coba contoh teks</button>
         </div>
-        <p class="hero-n">PDF (termasuk hasil scan), Word, ODT, PPTX, RTF, atau TXT. Maksimal 50 MB. Alternatif Turnitin untuk cek mandiri; CekTeks tidak berafiliasi dengan Turnitin.</p>
+        <div class="hero-mode"><span>Mode pemeriksaan</span><div class="seg cmode-seg" role="group" aria-label="Mode pemeriksaan"><button type="button" data-cmode="umum" aria-pressed="false">Umum</button><button type="button" data-cmode="akademik" aria-pressed="true">Akademik</button></div><span class="muted cmode-d"></span></div>
+        <p class="hero-n">Seret berkas ke halaman ini atau pilih berkas: PDF (termasuk hasil scan), Word, ODT, PPTX, RTF, atau TXT, maksimal 50 MB. Berkas dibaca langsung di browser Anda dan tidak diunggah ke server mana pun. Alternatif Turnitin untuk cek mandiri; CekTeks tidak berafiliasi dengan Turnitin.</p>
       </div>
       <figure class="hsheet" aria-hidden="true">
         <svg viewBox="0 0 440 470" role="presentation" focusable="false">
@@ -1549,9 +1567,15 @@ h1, h2, h3 { font-family: var(--f-display); font-optical-sizing: auto; letter-sp
             <label class="btn" for="mainFile" title="Unggah PDF, Word, dan lainnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg><span>Unggah</span></label>
             <input type="file" id="mainFile" accept=".pdf,.docx,.doc,.odt,.pptx,.rtf,.txt,.md,.html,.htm,.csv,text/plain,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
             <button class="btn" id="pasteBtn" type="button" title="Tempel dari papan klip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/></svg><span>Tempel</span></button>
-            <button class="btn" id="sampleBtn" type="button" title="Muat teks contoh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg><span>Contoh</span></button>
+            <button class="btn" id="sampleBtn" type="button" title="Coba contoh teks: salinan persis, parafrase, dan terjemahan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg><span>Coba contoh</span></button>
             <button class="btn icon-only" id="clearBtn" type="button" title="Kosongkan naskah" aria-label="Kosongkan naskah"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
           </div>
+        </div>
+        <div class="cmode" id="cmodeBar">
+          <span class="cmode-l">Mode</span><div class="seg cmode-seg" role="group" aria-label="Mode pemeriksaan"><button type="button" data-cmode="umum" aria-pressed="false">Umum</button><button type="button" data-cmode="akademik" aria-pressed="true">Akademik</button></div>
+          <label class="toggle" for="qBib"><input type="checkbox" id="qBib" checked><span class="tr" aria-hidden="true"></span>Abaikan daftar pustaka</label>
+          <label class="toggle" for="qQuote"><input type="checkbox" id="qQuote" checked><span class="tr" aria-hidden="true"></span>Abaikan kutipan langsung</label>
+          <span class="muted cmode-d"></span>
         </div>
         <div class="doc-sub">
           <div class="seg" role="group" aria-label="Mode naskah">
@@ -1583,7 +1607,8 @@ h1, h2, h3 { font-family: var(--f-display); font-optical-sizing: auto; letter-sp
             <strong>Seret dokumen ke sini</strong>
             <span>atau ketuk untuk memilih berkas</span>
             <span class="formats">PDF · DOCX · DOC · ODT · PPTX · RTF · TXT</span>
-            <span class="empty-alt">Bisa juga <button type="button" class="linkbtn" id="emptyWrite">mulai mengetik</button> atau <button type="button" class="linkbtn" id="emptySample">coba teks contoh</button></span>
+            <span class="formats">Dibaca di browser Anda, tidak diunggah ke server</span>
+            <span class="empty-alt">Bisa juga <button type="button" class="linkbtn" id="emptyWrite">mulai mengetik</button> atau <button type="button" class="linkbtn" id="emptySample">coba contoh teks</button></span>
           </label>
           <div class="dragover" id="dragOver" hidden><strong>Lepaskan untuk memeriksa</strong></div>
         </div>
@@ -1598,7 +1623,7 @@ h1, h2, h3 { font-family: var(--f-display); font-optical-sizing: auto; letter-sp
       <!-- ===== Panel hasil ===== -->
       <section class="panel" id="panel" aria-label="Hasil pemeriksaan">
         <div class="card">
-          <div class="summary"><div class="eyebrow">Hasil pemeriksaan</div><p id="summaryText">—</p></div>
+          <div class="summary"><div class="eyebrow">Hasil pemeriksaan</div><p id="summaryText">—</p><div class="demonote" id="demoNote" role="note" hidden></div></div>
           <div class="scores2">
             <div class="score-tile">
               <div class="ring" id="plagRing" style="--v:0"><span class="num" id="plagVal">0%</span></div>
@@ -3056,7 +3081,7 @@ function recDec(list) {
 function toast(msg) { var t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 3200); }
 
 CORPUS.forEach(function (c) { c.corpus = true; });
-var APP_VERSION = "4.9.1";
+var APP_VERSION = "4.10.0";
 // Anti clickjacking: CekTeks tidak boleh dibingkai (iframe) oleh situs lain yang bisa menipu pengguna untuk mengeklik.
 (function () {
   var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
@@ -3344,16 +3369,17 @@ function readFileFull(file, onProgress) {
 
 /* ---- editor ---- */
 var editor = $("#editor"), timer = null;
-function setText(t, isSample) {
+function setText(t, isSample, isDemo) {
+  S.demo = !!isDemo;
   S.docT = new Date().toISOString(); editor.value = t; S.sample = !!isSample; $("#sampleNote").hidden = !isSample; schedule(0);
 }
-editor.addEventListener("input", function () { S.sample = false; $("#sampleNote").hidden = true; schedule(); });
+editor.addEventListener("input", function () { S.sample = false; S.demo = false; $("#sampleNote").hidden = true; schedule(); });
 editor.addEventListener("paste", function () { if (!editor.value.trim()) setTimeout(function () { if (editor.value.trim()) setMode("review"); }, 50); });
 function schedule(ms) {
   $("#statusDot").classList.add("busy"); $("#statusText").textContent = "Menganalisis…";
   clearTimeout(timer); timer = setTimeout(run, ms == null ? 250 : ms);
 }
-$("#sampleBtn").onclick = function () { S.doc = null; S.focusNo = 0; setText(SAMPLE, true); setMode("review"); };
+$("#sampleBtn").onclick = function () { loadDemo(); };
 $("#clearBtn").onclick = function () { S.doc = null; S.focusNo = 0; setText("", false); setMode("review"); };
 $("#pasteBtn").onclick = function () {
   if (navigator.clipboard && navigator.clipboard.readText) {
@@ -3375,7 +3401,7 @@ function loadMainFile(f) {
 
 /* ---- sources ---- */
 function allSources() {
-  var list = S.userSources.filter(function (s) { return s.text && s.text.trim(); }).concat(S.webSources);
+  var list = S.userSources.filter(function (s) { return s.text && s.text.trim(); }).concat(S.webSources, S.demo ? DEMO_SOURCES : []);
   if ($("#useBank").checked) list = list.concat(BANK.map(function (e) { return e._src; }));
   return $("#useCorpus").checked ? list.concat(CORPUS) : list;
 }
@@ -3433,6 +3459,40 @@ function addSourceFiles(files) {
 $("#useCorpus").onchange = function () { $("#srcBadge").textContent = allSources().length; schedule(0); };
 $("#ngram").onchange = function () { schedule(0); };
 ["fBib", "fQuote", "fMin", "fSmall", "fPara"].forEach(function (id) { $("#" + id).onchange = function () { schedule(0); }; });
+/* ---- mode pemeriksaan: Umum (ringkas) & Akademik (abaikan daftar pustaka & kutipan langsung) ---- */
+var CMODE_DESC = {
+  umum: "Untuk artikel, tulisan pribadi, dan dokumen kerja. Semua teks ikut dihitung; tampilan lebih ringkas.",
+  akademik: "Untuk skripsi, makalah, dan jurnal. Daftar pustaka/References dan teks dalam tanda kutip tidak dihitung; ada cek sitasi.",
+};
+function cmodeGet() { return store("ct_cmode") === "umum" ? "umum" : "akademik"; }
+function cmodeNote() {
+  var m = cmodeGet(), def = m === "akademik", custom = $("#fBib").checked !== def || $("#fQuote").checked !== def;
+  document.querySelectorAll(".cmode-d").forEach(function (el) { el.textContent = CMODE_DESC[m] + (custom ? " Filter diubah manual." : ""); });
+}
+function setCheckMode(m, applyFilters) {
+  m = m === "umum" ? "umum" : "akademik"; store("ct_cmode", m);
+  document.documentElement.dataset.cmode = m;
+  document.querySelectorAll("button[data-cmode]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.cmode === m); });
+  if (applyFilters) {
+    var on = m === "akademik";
+    $("#fBib").checked = $("#qBib").checked = on; $("#fQuote").checked = $("#qQuote").checked = on;
+    if (typeof schedule === "function" && S.text) schedule(0);
+  }
+  cmodeNote();
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("button[data-cmode]"); if (!b) return;
+  if (b.dataset.cmode === cmodeGet() && b.getAttribute("aria-pressed") === "true") return;
+  setCheckMode(b.dataset.cmode, true);
+  toast(b.dataset.cmode === "akademik" ? "Mode Akademik: daftar pustaka dan kutipan langsung tidak dihitung." : "Mode Umum: semua teks ikut dihitung.");
+});
+// Sakelar cepat di halaman Periksa dan sakelar lengkap di tab Sumber selalu sama.
+[["qBib", "fBib"], ["qQuote", "fQuote"]].forEach(function (pr) {
+  $("#" + pr[0]).addEventListener("change", function () { $("#" + pr[1]).checked = this.checked; cmodeNote(); schedule(0); });
+  $("#" + pr[1]).addEventListener("change", function () { $("#" + pr[0]).checked = this.checked; cmodeNote(); });
+});
+setCheckMode(cmodeGet(), true);
+
 $("#corpCount").textContent = CORPUS.length + " dokumen";
 $("#corpList").innerHTML = CORPUS.map(function (c) { return '<div class="corp-item"><span>' + esc(c.name) + '</span><span class="muted num">' + words(c.text).length + " kata</span></div>"; }).join("");
 
@@ -3523,6 +3583,7 @@ function run() {
   }
   S.plag.smallExcluded = smallN; S.plag.blockedN = nAll - srcs.length;
   S.ai = nWords ? detectAI(text) : null;
+  setTimeout(function () { if (window.DEMO_SOURCES) renderDemoNote(); }, 0);
   setTimeout(function () { if (window.ML) mlSync(); }, 0);
   var p = S.plag, a = S.ai;
 
@@ -3546,7 +3607,7 @@ function run() {
   verdict($("#plagVerdict"), pv, ["Orisinal", "Ada kemiripan", "Kemiripan tinggi"]);
   if (!nWords) $("#plagVerdict").textContent = "Menunggu teks";
   $("#plagSub").textContent = !nWords ? "Ketik atau tempel naskah untuk mulai." :
-    (srcs.length ? (p.score ? pctLabel(p.exactScore) + " sama persis · " + pctLabel(p.paraScore) + " parafrase · " : "") + p.matched.length + " sumber cocok dari " + srcs.length + " yang dibandingkan" + (S.webSources.length ? " (" + S.webSources.length + " dari internet)" : "") : "Belum ada sumber pembanding. Tambahkan di tab Sumber.");
+    (srcs.length ? (p.score ? pctLabel(p.exactScore) + " sama persis · " + pctLabel(p.paraScore) + " kemiripan makna (parafrase) · " : "") + p.matched.length + " sumber cocok dari " + srcs.length + " yang dibandingkan" + (S.webSources.length ? " (" + S.webSources.length + " dari internet)" : "") : "Belum ada sumber pembanding. Tambahkan di tab Sumber.");
   var rows = p.matched.slice(0, 20);
   if (S.focusNo && !rows.some(function (r) { return r.no === S.focusNo; })) S.focusNo = 0;
   $("#srcRows").innerHTML = rows.length ? rows.map(function (s) {
@@ -3596,6 +3657,14 @@ function run() {
   $("#statusDot").classList.remove("busy"); $("#statusText").textContent = "Analisis langsung";
 }
 
+function mlHlSpans() {
+  if (!window.ML || !ML.res || ML.text !== S.text) return [];
+  var srcs = (S.plag && S.plag.srcs) || [];
+  return ML.res.pairs.filter(function (p) { return p.sim >= ML_SAME && p.kind !== "sama" && p.end; }).map(function (p) {
+    var src = srcs[p.si] || {};
+    return { s: p.pos, e: p.end, ml: 1, t: ML_KIND[p.kind] + " (model AI, " + Math.round(p.sim * 100) + "% mirip makna) · " + (src.name || "sumber") + ". " + ML_WHY[p.kind] };
+  });
+}
 function renderHL() {
   var t = S.text, spans = [];
   $("#emptyDrop").hidden = !(S.mode === "review" && !t.trim());
@@ -3605,10 +3674,14 @@ function renderHL() {
   if (fs) $("#focusText").innerHTML = 'Menampilkan sumber <span class="bdg sm" style="background:' + srcColor(fs.no)[0] + '">' + fs.no + "</span> " + esc(fs.domain) + " · " + pctLabel(fs.share);
   if (!t.trim()) { $("#hl").innerHTML = ""; $("#legend").innerHTML = ""; return; }
   if (S.hl === "plag") {
-    spans = S.plag.matches.map(function (m) { return { s: m.start, e: m.end, no: m.no, para: m.para, t: "Sumber " + m.no + (m.para ? " (parafrase)" : "") + ": " + m.source }; });
+    spans = S.plag.matches.map(function (m) { return { s: m.start, e: m.end, no: m.no, para: m.para, t: (m.para ? "Kemiripan makna / parafrase" : "Sama persis") + " · sumber " + m.no + ": " + m.source }; });
+    // Kalimat yang hanya ditemukan model AI (parafrase berat atau terjemahan) ikut disorot bila tidak tumpang tindih.
+    var mlSpans = mlHlSpans().filter(function (x) { return !spans.some(function (o) { return o.s < x.e && x.s < o.e; }); });
+    spans = spans.concat(mlSpans);
     $("#legend").innerHTML = S.plag.matched.length ? S.plag.matched.slice(0, 10).map(function (s) {
       return '<span><span class="bdg sm" style="background:' + srcColor(s.no)[0] + '">' + s.no + "</span> " + esc(s.domain) + "</span>";
-    }).join("") + (S.plag.paraScore ? '<span class="lkind"><i class="lk-ex"></i>sama persis <i class="lk-pa"></i>parafrase</span>' : "") + '<span class="lhint">· ketuk sorotan untuk nama sumber</span>' : '<span>Belum ada bagian yang sama dengan sumber.</span>';
+    }).join("") + '<span class="lkind"><i class="lk-ex"></i>Sama persis' + (S.plag.paraScore ? ' <i class="lk-pa"></i>Kemiripan makna / parafrase' : "") + (mlSpans.length ? '<i class="lk-ml"></i>Ditemukan model AI' : "") + '</span><span class="lhint">· ketuk sorotan untuk penjelasan</span>'
+      : mlSpans.length ? '<span class="lkind"><i class="lk-ml"></i>Ditemukan model AI (parafrase / terjemahan)</span><span class="lhint">· ketuk sorotan untuk penjelasan</span>' : '<span>Belum ada bagian yang sama dengan sumber.</span>';
   } else if (S.hl === "read") {
     spans = (S.read ? S.read.long : []).map(function (x) { return { s: x.s, e: x.e, c: x.n >= 50 ? "rd2" : "rd1", t: "Kalimat ini " + x.n + " kata. Coba pecah menjadi dua atau tiga kalimat." }; });
     $("#legend").innerHTML = spans.length ? '<span><i style="background:var(--hl-rd1)"></i>35–49 kata</span><span><i style="background:var(--hl-rd2)"></i>50 kata atau lebih</span><span class="lhint">· kalimat panjang lebih sulit dipahami</span>'
@@ -3626,7 +3699,7 @@ function renderHL() {
     var cls = [sp.para ? "para" : "", S.focusNo && S.focusNo !== sp.no ? "dim" : ""].filter(Boolean).join(" ");
     // Warna sumber hanya untuk sorotan kesamaan; sorotan AI & keterbacaan memakai kelas CSS.
     var sty = !sp.no ? "" : sp.para ? "background:" + hexA(srcColor(sp.no)[0], .09) + ";border-bottom:2px dashed " + srcColor(sp.no)[0] : "background:" + hexA(srcColor(sp.no)[0], .2) + ";box-shadow:inset 0 -2px 0 " + srcColor(sp.no)[0];
-    var open = sp.no ? '<mark data-no="' + sp.no + '"' + (first ? ' data-start="1"' : "") + (cls ? ' class="' + cls + '"' : "") + ' style="' + sty + '" title="' + esc(sp.t) + '" data-t="' + esc(sp.t) + '">'
+    var open = sp.ml ? '<mark class="mlx" title="' + esc(sp.t) + '" data-t="' + esc(sp.t) + '">' : sp.no ? '<mark data-no="' + sp.no + '"' + (first ? ' data-start="1"' : "") + (cls ? ' class="' + cls + '"' : "") + ' style="' + sty + '" title="' + esc(sp.t) + '" data-t="' + esc(sp.t) + '">'
       : '<mark class="' + sp.c + '" title="' + esc(sp.t) + '" data-t="' + esc(sp.t) + '">';
     html += esc(t.slice(pos, sp.s)) + open + esc(t.slice(sp.s, sp.e)) + "</mark>";
     pos = sp.e;
@@ -4371,7 +4444,7 @@ function renderHome() {
 }
 $("#homeFile").onchange = function (e) { var f = e.target.files[0]; e.target.value = ""; if (f) { showView("periksa"); loadMainFile(f); } };
 $("#homePaste").onclick = function () { showView("periksa"); $("#pasteBtn").click(); };
-$("#homeSample").onclick = function () { showView("periksa"); $("#sampleBtn").click(); };
+$("#homeSample").onclick = function () { loadDemo(); };
 /* ---- peta naskah ---- */
 function renderDocMap() {
   var a = S.ai, p = S.plag, box = $("#docMap");
@@ -4593,7 +4666,7 @@ $("#srcRows").addEventListener("click", function (e) {
 (function () {
   var depth = 0, ov = $("#winDrop");
   function hasFiles(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0; }
-  function active() { return $("#view-periksa").classList.contains("on"); }
+  function active() { return $("#view-periksa").classList.contains("on") || $("#view-beranda").classList.contains("on"); }
   document.addEventListener("dragenter", function (e) { if (!hasFiles(e) || !active()) return; e.preventDefault(); depth++; ov.hidden = false; });
   document.addEventListener("dragover", function (e) { if (hasFiles(e) && active()) e.preventDefault(); });
   document.addEventListener("dragleave", function () { if (--depth <= 0) { depth = 0; ov.hidden = true; } });
@@ -4601,7 +4674,7 @@ $("#srcRows").addEventListener("click", function (e) {
     depth = 0; ov.hidden = true;
     if (!hasFiles(e) || !active()) return;
     e.preventDefault();
-    if (e.dataTransfer.files[0]) { if (MOBILE.matches) setPane("doc"); loadMainFile(e.dataTransfer.files[0]); }
+    if (e.dataTransfer.files[0]) { if (!$("#view-periksa").classList.contains("on")) showView("periksa"); if (MOBILE.matches) setPane("doc"); loadMainFile(e.dataTransfer.files[0]); }
   });
 })();
 /* footer, privasi, hapus data */
@@ -5242,7 +5315,7 @@ function openCompare(no) {
   $("#drSum").innerHTML = "<b>" + pctLabel(m.share) + "</b> naskah sama dengan sumber ini · " + list.length + " bagian" + (nPara ? " (" + nPara + " parafrase)" : "") +
     '<span class="muted"> · sorotan menunjukkan kata yang sama di kedua sisi</span>';
   $("#drBody").innerHTML = list.map(function (x, i) {
-    return '<article class="cmp" style="--c:' + c[0] + ';--t:' + hexA(c[0], .2) + '"><div class="cmp-h"><span>Bagian ' + (i + 1) + "</span>" + (x.para ? '<span class="tagp">Parafrase</span>' : '<span class="tage">Sama persis</span>') + '<span class="muted">' + x.n + " kata</span></div>" +
+    return '<article class="cmp" style="--c:' + c[0] + ';--t:' + hexA(c[0], .2) + '"><div class="cmp-h"><span>Bagian ' + (i + 1) + "</span>" + (x.para ? '<span class="tagp">Kemiripan makna / parafrase</span>' : '<span class="tage">Sama persis</span>') + '<span class="muted">' + x.n + " kata</span></div>" +
       '<div class="cmp-cols"><div><div class="eyebrow">Naskah Anda</div><p>' + x.mine + '</p></div><div><div class="eyebrow">Sumber</div><p>' + x.theirs + "</p></div></div>" +
       '<div class="cmp-fix"><span class="muted">Cara memperbaiki:</span>' + (x.para ? '<button type="button" class="btn sm" data-fix="cite" data-s="' + x.s + '" data-e="' + x.e + '" data-no="' + no + '">Tambahkan sitasi</button><span class="muted">Parafrase tetap perlu menyebut sumbernya.</span>'
         : '<button type="button" class="btn sm primary" data-fix="quote" data-s="' + x.s + '" data-e="' + x.e + '" data-no="' + no + '">Jadikan kutipan + sitasi</button><button type="button" class="btn sm" data-fix="cite" data-s="' + x.s + '" data-e="' + x.e + '" data-no="' + no + '">Tambahkan sitasi saja</button>') + "</div></article>";
@@ -5416,7 +5489,7 @@ function mlAnalyze() {
       var src = ss[bj], lex = mlOverlap(d[0], src.t), la = mlLang(d[0]), lb = mlLang(src.t);
       var kind = la && lb && la !== lb ? "terjemahan" : lex >= 0.6 ? "sama" : "parafrase";
       if (best >= ML_SAME) { sameW += nw; if (kind !== "sama") fresh++; if (kind === "terjemahan") trans++; }
-      pairs.push({ sim: best, doc: d[0], pos: d[1], src: src.t, si: src.si, kind: kind });
+      pairs.push({ sim: best, doc: d[0], pos: d[1], end: d[2], src: src.t, si: src.si, kind: kind });
     });
     pairs.sort(function (a, b) { return b.sim - a.sim; });
     mlProg(null);
@@ -5424,7 +5497,43 @@ function mlAnalyze() {
       pairs: pairs, same: pairs.filter(function (p) { return p.sim >= ML_SAME; }).length, notes: notes };
   }, function (e) { mlProg(null); throw e; });
 }
-var ML_KIND = { sama: "Hampir sama persis", parafrase: "Parafrase", terjemahan: "Terjemahan" };
+var ML_KIND = { sama: "Sama persis", parafrase: "Kemiripan makna / parafrase", terjemahan: "Terjemahan" };
+var ML_WHY = { sama: "Kata-katanya hampir sama dengan kalimat sumber.", parafrase: "Kata-katanya berbeda, tetapi maknanya sama dengan kalimat sumber.", terjemahan: "Kalimat ini terjemahan dari sumber berbahasa lain." };
+// Contoh untuk pengunjung baru: naskah berisi salinan persis, parafrase, dan terjemahan dari dua sumber contoh
+// (satu berbahasa Indonesia, satu berbahasa Inggris), plus satu paragraf asli. Sumber contoh hanya dipakai selama
+// contoh terbuka dan tidak ikut tersimpan di daftar sumber pengguna.
+var DEMO_SOURCES = [
+  { name: "Contoh sumber A · artikel lingkungan (Indonesia)", demo: true, text: "Sampah plastik menjadi salah satu masalah lingkungan terbesar di Indonesia karena sebagian besar tidak terkelola dengan baik dan berakhir di sungai serta laut. Setiap tahun jutaan ton plastik masuk ke perairan dan mengancam kehidupan biota laut seperti penyu, ikan, dan terumbu karang. Pemerintah daerah mulai menerapkan larangan kantong plastik sekali pakai di pusat perbelanjaan dan pasar modern. Kebijakan tersebut terbukti mengurangi penggunaan kantong plastik secara signifikan dalam beberapa tahun pertama. Namun, keberhasilan jangka panjang tetap bergantung pada kesadaran masyarakat untuk membawa tas belanja sendiri." },
+  { name: "Contoh sumber B · science article (English)", demo: true, text: "Microplastics are tiny plastic particles smaller than five millimetres that form when larger plastic waste breaks down under sunlight and ocean waves. Researchers have found microplastics in drinking water, sea salt, and even in human blood. Because these particles are so small, they are almost impossible to remove once they enter the environment." },
+];
+var DEMO_TEXT = "Sampah plastik menjadi salah satu masalah lingkungan terbesar di Indonesia karena sebagian besar tidak terkelola dengan baik dan berakhir di sungai serta laut.\n\n" +
+  "Beberapa pemerintah kota sudah melarang pemakaian tas plastik sekali pakai di mal dan pasar swalayan. Aturan itu berhasil menekan jumlah kantong plastik yang dipakai warga secara nyata pada tahun-tahun awal penerapannya.\n\n" +
+  "Mikroplastik adalah partikel plastik sangat kecil berukuran kurang dari lima milimeter yang terbentuk ketika sampah plastik besar terurai oleh sinar matahari dan ombak laut. Para peneliti telah menemukan mikroplastik di air minum, garam laut, bahkan di dalam darah manusia.\n\n" +
+  "Di kampung saya, setiap Minggu pagi karang taruna mengumpulkan botol bekas dari selokan lalu menjualnya ke pengepul dekat pasar. Uangnya dipakai membeli bibit mangga untuk ditanam di pinggir jalan desa.";
+function loadDemo() {
+  S.doc = null; S.focusNo = 0; showView("periksa"); if (MOBILE.matches) setPane("res");
+  setText(DEMO_TEXT, true, true); setMode("review");
+}
+function renderDemoNote() {
+  var el = $("#demoNote"); el.hidden = !S.demo; if (!S.demo) return;
+  var hasMl = ML.res && ML.text === S.text;
+  el.innerHTML = '<b>Contoh teks dimuat.</b> Naskah ini dibandingkan dengan dua sumber contoh dan berisi:' +
+    '<ul><li><b>Sama persis</b>: paragraf 1 disalin utuh dari sumber A.</li>' +
+    '<li><b>Kemiripan makna / parafrase</b>: paragraf 2 menulis ulang sumber A dengan kata-kata lain, sehingga sebagian besar lolos dari pencocokan kata.</li>' +
+    '<li><b>Terjemahan</b>: paragraf 3 diterjemahkan dari artikel bahasa Inggris (sumber B), jadi tidak ada kata yang sama.</li>' +
+    '<li>Paragraf 2 dan 3 baru ketahuan setelah <b>model AI di perangkat</b> dijalankan, karena model membaca makna, bukan kata.</li>' +
+    '<li>Paragraf 4 tulisan asli, seharusnya tidak ditandai.</li></ul>' +
+    (hasMl ? '<span>Model AI sudah dijalankan. Lihat hasilnya di kartu <b>Analisis model AI</b> dan sorotan bertitik ungu di naskah.</span>'
+      : '<button type="button" class="btn sm primary" id="demoMl">' + (ML.cached ? "Cari terjemahan dengan model AI" : "Unduh model AI (±130 MB) & cari terjemahan") + "</button>");
+}
+document.addEventListener("click", function (e) {
+  if (!e.target.closest("#demoMl")) return;
+  // Tombol ini adalah persetujuan pengguna untuk mengunduh model (labelnya menyebut ukurannya).
+  $("#mlOk").checked = true; store("ct_ml_ok", "1"); mlUi();
+  $("#mlCard").scrollIntoView({ block: "start", behavior: "smooth" });
+  $("#mlRun").disabled = false; $("#mlRun").click();
+});
+
 function mlHistSvg(hist) {
   var max = Math.max.apply(null, hist.concat(1)), W = 300, H = 120, bw = W / 10;
   var bars = hist.map(function (n, i) {
@@ -5449,7 +5558,7 @@ function renderMl() {
     (r.pairs.length ? '<div class="mlpairs">' + r.pairs.slice(0, 12).map(function (p) {
       var s = srcs[p.si] || {};
       return '<div class="mlpair"><div class="mlp-h"><span class="mlk mlk-' + p.kind + '">' + ML_KIND[p.kind] + '</span><b>' + Math.round(p.sim * 100) + '%</b>' +
-        '<button type="button" class="linkbtn" data-mlgo="' + p.pos + '">Lihat di naskah</button></div>' +
+        '<button type="button" class="linkbtn" data-mlgo="' + p.pos + '">Lihat di naskah</button></div>' + '<p class="mlwhy">' + ML_WHY[p.kind] + "</p>" +
         '<p><span class="muted">Naskah:</span> ' + esc(p.doc) + '</p><p><span class="muted">' + esc(s.domain || s.name || "Sumber") + ':</span> ' + esc(p.src) + "</p></div>";
     }).join("") + "</div>" : '<p class="muted">Tidak ada kalimat yang maknanya mirip dengan sumber (di atas ' + Math.round(ML_NEAR * 100) + '%).</p>');
 }
@@ -5532,7 +5641,7 @@ document.addEventListener("click", function (e) {
   if (e.target.closest("#mlRun")) {
     if (!$("#mlOk").checked) return;
     var b = $("#mlRun"); b.disabled = true;
-    mlAnalyze().then(function (r) { ML.res = r; ML.text = S.text; renderMl(); $("#mlStatus").textContent = "Selesai. Model tersimpan di perangkat dan bisa dipakai tanpa internet."; },
+    mlAnalyze().then(function (r) { ML.res = r; ML.text = S.text; renderMl(); renderHL(); renderDemoNote(); $("#mlStatus").textContent = "Selesai. Model tersimpan di perangkat dan bisa dipakai tanpa internet."; },
       function (err) { $("#mlStatus").textContent = err.message || String(err); }).then(function () { mlUi(); });
   }
   if (e.target.closest("#clRun")) {
