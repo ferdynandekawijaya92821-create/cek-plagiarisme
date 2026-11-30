@@ -980,19 +980,21 @@ async function download(page, selector) {
       ok(sec === null, "kunci rahasia Supabase tidak ditolak");
       await c7.close();
     });
-    await test("model AI di perangkat: parafrase & terjemahan ditemukan, grafik dan pasangan kalimat tampil, hasil dihapus saat naskah berubah", async () => {
+    await test("model AI di perangkat: unduhan hanya setelah persetujuan dengan persentase, cache langsung aktif, parafrase & terjemahan ditemukan, grafik dan pasangan kalimat tampil, hasil dihapus saat naskah berubah", async () => {
       const { ctx: c8, page: p8 } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
       // Model tiruan (CI tidak mengunduh model 120 MB): vektor dari kata, dengan kamus kecil Inggris -> Indonesia
       // supaya kalimat terjemahan bermakna sama. Model sungguhan diuji manual (lihat CHANGELOG 4.9.0).
-      await c8.route("https://cdn.jsdelivr.net/npm/@huggingface/transformers@*/dist/transformers.min.js", (r) => r.fulfill({ contentType: "text/javascript", body: `
+      let tfHits = 0;
+      await c8.route("https://cdn.jsdelivr.net/npm/@huggingface/transformers@*/dist/transformers.min.js", (r) => (tfHits++, r.fulfill({ contentType: "text/javascript", body: `
         export const env = { backends: { onnx: { wasm: {} } } };
         const KAMUS = { photosynthesis: "fotosintesis", green: "hijau", plants: "tumbuhan", sunlight: "matahari", water: "air", glucose: "glukosa", oxygen: "oksigen", process: "proses", convert: "mengubah", carbon: "karbon", dioxide: "dioksida", which: "ketika", into: "menjadi" };
         const vek = (t) => { const v = new Float32Array(384); for (let w of t.toLowerCase().match(/[a-z]+/g) || []) { w = KAMUS[w] || w; if (w.length < 4) continue; let h = 7; for (const c of w) h = (h * 31 + c.charCodeAt(0)) >>> 0; v[h % 384] += 1; } const n = Math.hypot(...v) || 1; return v.map((x) => x / n); };
         export async function pipeline(task, model, o) {
           window.__tf = { task, model, dtype: o.dtype };
-          o.progress_callback({ status: "progress", file: "onnx/model_quantized.onnx", loaded: 60, total: 120 });
+          o.progress_callback({ status: "progress", file: "onnx/model_quantized.onnx", loaded: 60e6, total: 120e6 });
+          await new Promise((r) => { window.__lanjut = r; });   // uji memeriksa bilah persentase, lalu melanjutkan
           return async (list) => { const out = new Float32Array(list.length * 384); list.forEach((t, i) => out.set(vek(t), i * 384)); return { data: out }; };
-        }` }));
+        }` })));
       await p8.goto(SITE + "#periksa"); await ready(p8);
       const EN = "Photosynthesis is the process by which green plants use sunlight to convert water and carbon dioxide into glucose and oxygen.";
       const DOC = "Fotosintesis merupakan proses ketika tumbuhan hijau memakai matahari untuk mengubah air dan karbon dioksida menjadi glukosa dan oksigen. " +
@@ -1000,6 +1002,14 @@ async function download(page, selector) {
       await p8.evaluate(([en, doc]) => { $("#useCorpus").checked = false; S.userSources.push({ name: "Artikel Inggris", text: en }); renderSources(); S.doc = null; setText(doc); }, [EN, DOC]);
       await p8.waitForTimeout(600);
       ok(await p8.isVisible("#mlCard") && await p8.isHidden("#clSec"), "kartu model AI tidak tampil, atau bagian Claude tampil tanpa login online");
+      // Tanpa persetujuan: tombol mati dan tidak ada yang diunduh.
+      ok(await p8.isDisabled("#mlRun") && !(await p8.isChecked("#mlOk")) && tfHits === 0, "model diunduh/aktif tanpa persetujuan pengguna");
+      await p8.click('label[for="mlOk"]');
+      await p8.waitForFunction(() => /^50% · mengunduh 57/.test(document.querySelector("#mlPct").textContent) && !document.querySelector("#mlProgWrap").hidden);
+      ok(await p8.getAttribute("#mlProg", "aria-valuenow") === "50" && await p8.isDisabled("#mlRun"), "bilah persentase unduhan salah");
+      await p8.evaluate(() => window.__lanjut());
+      await p8.waitForFunction(() => /Model siap/.test(document.querySelector("#mlStatus").textContent) && document.querySelector("#mlProgWrap").hidden);
+      ok(tfHits === 1 && await p8.evaluate(() => localStorage.getItem("ct_ml_ok")) === "1", "persetujuan tidak tersimpan");
       await p8.click("#mlRun");
       await p8.waitForSelector("#mlOut .mlstats", { timeout: 15000 });
       const r = await p8.evaluate(() => [window.__tf, ML.res.same, ML.res.trans, ML.res.pairs[0].kind, document.querySelectorAll("#mlOut svg rect").length, document.querySelector("#mlOut .mlpair").textContent]);
@@ -1009,6 +1019,15 @@ async function download(page, selector) {
       await p8.click("#mlOut [data-mlgo]"); await p8.waitForSelector("#hl .jump", { timeout: 3000 });
       await p8.evaluate(() => setText(S.text + " Kalimat tambahan."));
       await p8.waitForFunction(() => !ML.res && !document.querySelector("#mlOut .mlstats") && /berubah/.test(document.querySelector("#mlStatus").textContent));
+      // Model yang sudah tersimpan di cache browser langsung aktif tanpa menyalakan sakelar lagi; bisa dihapus.
+      await p8.evaluate(() => { localStorage.removeItem("ct_ml_ok"); return caches.open("transformers-cache").then((c) => c.put(ML_FILE, new Response("onnx"))); });
+      await p8.reload(); await ready(p8);
+      await p8.waitForFunction(() => document.querySelector("#mlOk").checked && /sudah tersimpan/.test(document.querySelector("#mlStatus").textContent));
+      ok(await p8.isEnabled("#mlRun") && await p8.isVisible("#mlDel"), "model tersimpan tidak langsung aktif");
+      p8.once("dialog", (d) => d.accept());
+      await p8.click("#mlDel");
+      await p8.waitForFunction(() => !document.querySelector("#mlOk").checked && /dihapus/.test(document.querySelector("#mlStatus").textContent));
+      ok(!(await p8.evaluate(() => caches.has("transformers-cache"))) && await p8.isDisabled("#mlRun"), "model tidak terhapus dari perangkat");
       await c8.close();
     });
     await test("analisis Claude: tombol muncul setelah login online, hasil per paragraf tampil, kuota habis dijelaskan", async () => {

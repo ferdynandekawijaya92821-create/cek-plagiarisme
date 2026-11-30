@@ -1,113 +1,91 @@
-# Kalori CLI Manager
+# CekTeks: cek plagiarisme & deteksi AI (v4.9.1)
 
-![Banner](assets/banner.png)
+CekTeks adalah situs dan aplikasi untuk memeriksa **kesamaan naskah** (plagiarisme) dan **kemungkinan tulisan AI**
+pada skripsi, jurnal, dan tugas berbahasa Indonesia atau Inggris. Hasilnya berupa laporan PDF ber-QR.
 
-Output Program Pada Pyhton :
+**Situs:** https://ferdynandekawijaya92821-create.github.io/cek-plagiarisme/
 
-1️⃣ Perhitungan kalori: nasi + ayam + telur
-![Calc Nasi Ayam Telur](assets/assetsss_calc_nasi_ayam_telur.png.jpg)
+CekTeks tidak berafiliasi dengan Turnitin. Skor kesamaan dan skor AI adalah alat bantu, bukan bukti.
 
----
+## Fitur utama
 
-2️⃣ Perhitungan kalori: indomie + apel + pisang
-![Calc Indomie Apel Pisang](assets/assetsss_calc_indomie_apel_pisang.png.jpg)
+- **Cek plagiarisme**:
+  - mencocokkan naskah dengan sumber internet (Wikipedia, OpenAlex, Crossref, DOAJ, dan lainnya), bank naskah, serta
+    sumber yang diunggah sendiri;
+  - mengenali parafrase;
+  - filter daftar pustaka, kutipan, dan kecocokan kecil.
+- **Deteksi tulisan AI** dengan analisis statistik gaya tulisan, lengkap dengan peta per bagian naskah.
+- **Analisis model AI**:
+  - *Kemiripan makna di perangkat*: model `paraphrase-multilingual-MiniLM-L12-v2` menemukan parafrase dan terjemahan.
+    Unduhannya sekitar 130 MB dan hanya dimulai setelah pengguna menyalakan sakelar persetujuan, disertai bilah
+    persentase. Setelah itu model jalan offline.
+  - *Gaya tulisan oleh Claude (online, opsional)*: lewat fungsi server Supabase. Kunci API hanya ada di server.
+- **Akun**:
+  - login Google atau email (Supabase, kata sandi bcrypt, Row Level Security), atau akun offline terenkripsi;
+  - riwayat pemeriksaan bersifat pribadi per akun.
+- **Laporan** PDF, Word, dan TXT; perbandingan berdampingan; cek sitasi dan daftar pustaka; cek kode program;
+  periksa banyak dokumen sekaligus.
+- **Layanan berbayar**: daftar harga, pesanan, dan pembayaran QRIS dengan nominal otomatis.
 
----
+## Cara memakai
 
-3️⃣ Perhitungan kalori: apel + ayam + nasi
-![Calc Apel Ayam Nasi](assets/assetsss_calc_apel_ayam_nasi.png.jpg)
+1. Buka situsnya, lalu masuk atau daftar agar riwayat pemeriksaan tersimpan di akun Anda.
+2. Di **Periksa**, tempel teks atau unggah berkas (PDF, Word, ODT, PPTX, RTF, HTML, TXT). Skor langsung muncul.
+3. Tekan **Cek di internet** untuk membandingkan dengan sumber daring.
+4. Opsional, di kartu **Analisis model AI**:
+   - nyalakan **Izinkan unduhan model AI**, lalu tekan **Jalankan model** untuk mencari parafrase atau terjemahan;
+   - tekan **Analisis dengan Claude** bila fitur itu sudah dipasang.
+5. Tekan **Unduh laporan PDF**.
 
----
+## Cara memasang dan menjalankan
 
-📋 Daftar makanan dalam database
-![List Food](assets/assetsss_list_food.png.jpg)
+| Cara | Keterangan |
+|---|---|
+| Situs web | Folder `docs/` diterbitkan otomatis ke GitHub Pages oleh `.github/workflows/pages.yml` setiap ada perubahan di `main`. |
+| Pasang di HP/laptop | Buka situsnya, lalu pilih *Pasang aplikasi* atau *Tambahkan ke layar utama*. Setelah dibuka sekali, situs jalan offline. |
+| Aplikasi Android & desktop | Unduh dari halaman *Releases*. Dibangun oleh `.github/workflows/apps.yml`. |
+| File mandiri | `cekteks/dist/CekTeks.html` berisi seluruh aplikasi dalam satu file dan bisa dibuka langsung di browser. |
+| Server lokal | Jalankan `python3 -m http.server 8080 -d docs`, lalu buka `http://localhost:8080`. |
 
+Panduan domain sendiri (`cekplagiarismeteks.id`) dan cara akses online/offline ada di
+[`cekteks/HOSTING.md`](cekteks/HOSTING.md).
 
-# 🍽 Kalori CLI Manager
+## Pengaturan pemilik situs
 
-Aplikasi CLI (Command Line Interface) untuk menghitung total kalori harian secara cepat menggunakan argparse.
-Program ini dijalankan melalui Command Line (CMD/Terminal) menggunakan Python.
+Pengaturan yang terlihat semua pengunjung disimpan di [`cekteks/web/site.json`](cekteks/web/site.json): kontak CS,
+harga layanan, QRIS, iklan, login, dan domain. Ubah lewat editor GitHub, lalu Commit. Situs diperbarui otomatis
+dalam 1–2 menit. Formulir pengaturan juga ada di situs, di `…/#pemilik`.
 
-Buka folder tempat file disimpan
-Contoh di Windows :
--Klik kanan pada folder project
--Pilih “Open in Terminal / Open in Command Prompt”
-Cara Menjalankan Aplikasi
+- Login online dan analisis Claude: [`cekteks/supabase/PANDUAN.md`](cekteks/supabase/PANDUAN.md). Model Claude diatur
+  lewat rahasia `ANTHROPIC_MODEL` dan `ANTHROPIC_FALLBACK_MODEL`.
+- Jembatan teks lengkap (Cloudflare Worker): [`cekteks/jembatan/README.md`](cekteks/jembatan/README.md).
 
-Pastikan Python sudah ter-install (minimal Python 3.10+).
+## Pengembangan
 
-1. Menjalankan perhitungan kalori
-Hitung total kalori berdasarkan daftar makanan :
 ```bash
-python kalori_cli_manager.py calc -m nasi ayam telur
+python3 cekteks/web/build.py                     # bangun docs/ dan cekteks/dist/ dari cekteks/web/src/app.html
+cd cekteks/web && npm install && npm test        # uji browser (Playwright + axe); ONLY="nama uji" untuk satu uji
+bash cekteks/supabase/uji.sh                     # uji Row Level Security di PostgreSQL sementara
+cd cekteks/supabase && npm ci && npm test        # uji fungsi server analisis-ai (tanpa panggilan API berbayar)
+node cekteks/jembatan/test.mjs                   # uji jembatan
+python3 -m pytest -q cekteks/tests               # uji mesin Python
 ```
-Output contoh:
-```bash
-=== PERHITUNGAN KALORI ===
-nasi            : 200
-ayam            : 250
-telur           : 80
 
-TOTAL KALORI : 530 kalori
-Log disimpan ke kalori_log.txt
-```
-2. Menampilkan daftar makanan dalam database
-```bash
-python kalori_cli_manager.py list-food
-```
-Output contoh:
-```bash
- DAFTAR MAKANAN TERDAFTAR
-Makanan             Kalori
----------------------------
-apel                95
-ayam                250
-indomie             350
-nasi                200
-pisang              100
-telur               80
+Semua uji di atas dijalankan otomatis di CI (`.github/workflows/ci.yml`) untuk setiap pull request. Riwayat
+perubahan ada di [`cekteks/CHANGELOG.md`](cekteks/CHANGELOG.md).
+
+## Struktur
 
 ```
-3. Tambah atau update makanan baru
-Output contoh :
-```bash
-Makanan 'kentang' ditambahkan (120 kalori).
-Makanan 'ayam' diperbarui menjadi 250 kalori.
+cekteks/web/        kode sumber situs (src/app.html), build.py, site.json, uji browser
+cekteks/supabase/   skema basis data, uji RLS, fungsi server analisis-ai
+cekteks/jembatan/   Cloudflare Worker untuk mengambil teks lengkap sumber
+cekteks/app/        pembungkus aplikasi Android (Capacitor) dan desktop (Electron)
+cekteks/dist/       file mandiri CekTeks.html (hasil build)
+docs/               situs GitHub Pages (hasil build)
+archive/kalori-cli/ proyek lama Kalori CLI Manager (tidak dipakai CekTeks)
 ```
-4. File log otomatis tersimpan
-Setiap perhitungan akan dicatat ke :
-```bash
-kalori_log.txt
-```
-Contoh isi log :
-```bash
-=== SESSION 2025-11-22 07:00:00 ===
-nasi : 200
-ayam : 250
-telur : 80
-TOTAL = 530 kalori
-```
-5. Struktur folder setelah berjalan
-```bash
-kalori_cli_manager.py
-makanan.csv
-kalori_log.txt   ← otomatis dibuat
-README.md
-requirements.txt
 
-TABEL
-Panduan Perintah Cepat
+## Lisensi
 
-| Fungsi                        | Perintah                                        | Contoh Output Singkat        |
-|------------------------------|------------------------------------------------|------------------------------|
-| Hitung total kalori          | `python kalori_cli_manager.py calc -m ...`     | TOTAL KALORI : 530 kalori    |
-| Lihat daftar makanan         | `python kalori_cli_manager.py list-food`       | Tampil tabel makanan         |
-| Tambah / update makanan      | `python kalori_cli_manager.py add-food ...`    | Makanan ditambahkan/update   |
-| Lokasi penyimpanan log       | *otomatis dibuat* `kalori_log.txt`             | Riwayat setiap session       |
-| Edit database manual         | Edit file `makanan.csv`                        | Update nilai kalori          |
-
----
-
-## 🔍 Proyek tambahan: CekTeks (Cek Plagiarisme & AI)
-
-Website + aplikasi untuk cek plagiarisme dan deteksi teks buatan AI ada di folder [`cekteks/`](cekteks/README.md).
+MIT, lihat [`LICENSE`](LICENSE). Pustaka pihak ketiga tercantum di [`cekteks/web/VENDOR.md`](cekteks/web/VENDOR.md).

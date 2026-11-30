@@ -87,11 +87,21 @@ Langkah memasang:
    - `ASAL`: alamat situs, dipisah koma bila lebih dari satu. Contoh:
      `https://cekplagiarismeteks.id,https://ferdynandekawijaya92821-create.github.io`.
    - `BATAS_HARIAN` (opsional): jumlah analisis per akun per hari. Bawaannya 10.
+   - `ANTHROPIC_MODEL` (opsional): model utama. Bawaannya `claude-opus-5-5`. Untuk biaya lebih murah, isi misalnya
+     `claude-sonnet-5-5`.
+   - `ANTHROPIC_FALLBACK_MODEL` (opsional): model cadangan bila model utama menolak sebuah naskah. Pilihannya:
+     - `default` (bawaan): API memilih cadangan sendiri.
+     - nama model: misalnya `claude-opus-4-8` untuk model utama Opus, atau `claude-sonnet-5` untuk `claude-sonnet-5-5`.
+     - `none`: cadangan dimatikan.
+
+     Nilai yang bukan nama model Claude ditolak saat fungsi dimulai, dan pesannya muncul di **Edge Functions → Logs**.
+
+   Mengganti model cukup dengan mengubah rahasia ini, tanpa mengubah kode dan tanpa memasang ulang fungsi.
 5. Selesai. Setelah pengguna masuk, tombol **Analisis dengan Claude** muncul di kartu Analisis model AI. Untuk
    menyembunyikannya, isi `"ai_online": { "aktif": false }` di `site.json`.
 
-Model yang dipakai adalah `claude-opus-5-5`. Bila pengaman model menolak sebuah naskah, API otomatis mencoba model
-cadangan. Fungsi ini diuji tanpa biaya dengan `cd cekteks/supabase && npm ci && npm test`, memakai SDK Anthropic
+Model bawaan adalah `claude-opus-5-5`, dan bisa diganti lewat `ANTHROPIC_MODEL`. Bila pengaman model menolak sebuah
+naskah, API otomatis mencoba model cadangan (`ANTHROPIC_FALLBACK_MODEL`). Fungsi ini diuji tanpa biaya dengan `cd cekteks/supabase && npm ci && npm test`, memakai SDK Anthropic
 sungguhan dengan jaringan tiruan.
 
 ## Melihat pesanan

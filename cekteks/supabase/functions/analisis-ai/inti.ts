@@ -3,7 +3,28 @@
 // (lihat uji.mjs). Kunci API Anthropic hanya ada di server (Supabase → Edge Functions → Secrets).
 import Anthropic from "@anthropic-ai/sdk";
 
-export const MODEL = "claude-opus-5-5";
+// Model bawaan; bisa diganti lewat rahasia ANTHROPIC_MODEL dan ANTHROPIC_FALLBACK_MODEL tanpa mengubah kode.
+export const MODEL_BAWAAN = "claude-opus-5-5";
+
+export interface PengaturanModel {
+  model: string;
+  // Model cadangan bila pengaman model utama menolak naskah: nama model, "default" (API memilih sendiri
+  // berdasarkan jenis penolakan), atau null untuk mematikan cadangan.
+  cadangan: string | null;
+}
+
+const NAMA_MODEL = /^claude-[a-z0-9][a-z0-9.-]{2,60}$/;
+// Membaca nilai rahasia; nilai kosong memakai bawaan, nilai yang bukan nama model Claude ditolak saat fungsi mulai.
+export function bacaPengaturanModel(model?: string | null, cadangan?: string | null): PengaturanModel {
+  const m = (model || "").trim() || MODEL_BAWAAN;
+  if (!NAMA_MODEL.test(m)) throw new Error(`ANTHROPIC_MODEL tidak valid: "${m}". Contoh: claude-opus-5-5`);
+  const c = (cadangan || "").trim().toLowerCase();
+  if (!c || c === "default") return { model: m, cadangan: "default" };
+  if (["none", "off", "mati", "tidak"].includes(c)) return { model: m, cadangan: null };
+  if (!NAMA_MODEL.test(c)) throw new Error(`ANTHROPIC_FALLBACK_MODEL tidak valid: "${c}". Isi nama model, "default", atau "none".`);
+  if (c === m) throw new Error("ANTHROPIC_FALLBACK_MODEL tidak boleh sama dengan ANTHROPIC_MODEL.");
+  return { model: m, cadangan: c };
+}
 export const MAKS_PARAGRAF = 60;
 export const MAKS_KARAKTER = 32000;
 export const MAKS_PER_PARAGRAF = 4000;
@@ -91,14 +112,16 @@ export function rapikan(h: HasilAnalisis, nParagraf: number): HasilAnalisis {
   };
 }
 
-export async function nilaiDenganClaude(client: Anthropic, paragraf: string[]): Promise<HasilAnalisis> {
+export async function nilaiDenganClaude(client: Anthropic, paragraf: string[], pm: PengaturanModel): Promise<HasilAnalisis> {
   const naskah = paragraf.map((p, i) => `[${i + 1}] ${p}`).join("\n\n");
   const res = await client.beta.messages.create({
-    model: MODEL,
+    model: pm.model,
     max_tokens: 16000,
-    // Bila pengaman model menolak, API otomatis mengulang di model cadangan yang sesuai.
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
+    // Bila pengaman model menolak, API otomatis mengulang di model cadangan.
+    ...(pm.cadangan ? {
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: pm.cadangan === "default" ? ("default" as const) : [{ model: pm.cadangan }],
+    } : {}),
     output_config: { effort: "medium", format: { type: "json_schema", schema: SKEMA } },
     system: SISTEM,
     messages: [{ role: "user", content: `<naskah>\n${naskah}\n</naskah>\n\nJumlah paragraf: ${paragraf.length}.` }],
@@ -120,6 +143,7 @@ export interface Ketergantungan {
     rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
   };
   batasHarian: number;
+  model: PengaturanModel;
   asal: string[];
 }
 
@@ -156,8 +180,8 @@ export function buatHandler(d: Ketergantungan) {
         if (/batas_harian/.test(kuota.error.message || "")) throw new GalatPermintaan(429, `Batas ${d.batasHarian} analisis per hari untuk akun ini sudah habis. Coba lagi besok.`);
         throw new GalatPermintaan(500, "Kuota tidak bisa diperiksa.");
       }
-      const hasil = await nilaiDenganClaude(d.anthropic, paragraf);
-      return jawab(200, { hasil, sisa: Number(kuota.data), model: MODEL });
+      const hasil = await nilaiDenganClaude(d.anthropic, paragraf, d.model);
+      return jawab(200, { hasil, sisa: Number(kuota.data), model: d.model.model });
     } catch (e) {
       if (e instanceof GalatPermintaan) return jawab(e.status, { pesan: e.message });
       if (e instanceof Anthropic.RateLimitError) return jawab(503, { pesan: "Layanan AI sedang sibuk. Coba lagi beberapa menit lagi." });

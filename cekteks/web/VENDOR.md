@@ -16,7 +16,7 @@ Dimuat dari CDN saat dibutuhkan (OCR): tesseract.js 7.0.0, dengan sidik SRI di `
 
 Model AI di perangkat: transformers.js 4.3.2 (`TF_VER` di `src/app.html`) dan mesin WebAssembly onnxruntime-web
 (versinya dipatok oleh transformers.js) dimuat dari jsDelivr dan disimpan service worker. transformers.js tidak
-disimpan di `vendor/` karena pemindai rahasia GitHub salah mengira nama kelas model di dalamnya sebagai kunci API; berkas model `Xenova/paraphrase-multilingual-MiniLM-L12-v2` (q8, ±120 MB)
+disimpan di `vendor/` karena pemindai rahasia GitHub salah mengira nama kelas model di dalamnya sebagai kunci API; berkas model `Xenova/paraphrase-multilingual-MiniLM-L12-v2` (q8, ±130 MB)
 diambil dari Hugging Face dan disimpan di Cache Storage browser.
 
 ## Memperbarui

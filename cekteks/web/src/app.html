@@ -1371,6 +1371,11 @@ h1, h2, h3 { font-family: var(--f-display); font-optical-sizing: auto; letter-sp
 .clsum { margin: 0; font-size: 14px; line-height: 1.55; }
 .cllists { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; font-size: 13.5px; }
 .cllists ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* v4.9.1: persetujuan & persentase unduhan model AI */
+.mlprog { display: grid; gap: 5px; }
+.mlprog .progress { height: 8px; }
+.mlpct { font: 500 12.5px var(--f-mono); color: var(--muted); white-space: nowrap; }
 </style>
 
 <aside class="side" id="side" aria-label="Menu utama">
@@ -1707,9 +1712,10 @@ h1, h2, h3 { font-family: var(--f-display); font-optical-sizing: auto; letter-sp
           <div class="card-b stack">
             <section class="mlsec" aria-labelledby="mlH">
               <div class="mlh"><b id="mlH">Kemiripan makna · model di perangkat</b>
-                <span class="muted">Model bahasa multibahasa (paraphrase-multilingual-MiniLM) membaca makna tiap kalimat, sehingga parafrase dan terjemahan dari sumber berbahasa lain ikut ketahuan. Berjalan di perangkat Anda: naskah tidak dikirim. Unduhan pertama ±120 MB, setelah itu bisa dipakai tanpa internet.</span></div>
-              <div class="row"><button class="btn sm" id="mlRun" type="button">Jalankan model</button><span class="muted" id="mlStatus" role="status"></span></div>
-              <div class="progress" id="mlProg" hidden><i></i></div>
+                <span class="muted">Model bahasa multibahasa (paraphrase-multilingual-MiniLM) membaca makna tiap kalimat, sehingga parafrase dan terjemahan dari sumber berbahasa lain ikut ketahuan. Berjalan di perangkat Anda: naskah tidak dikirim. Unduhan pertama ±130 MB, setelah itu bisa dipakai tanpa internet.</span></div>
+              <label class="toggle" for="mlOk"><input type="checkbox" id="mlOk" role="switch"><span class="tr" aria-hidden="true"></span><span>Izinkan unduhan model AI <span class="muted" id="mlOkHint">(±130 MB, sekali saja)</span></span></label>
+              <div class="row"><button class="btn sm" id="mlRun" type="button" disabled>Jalankan model</button><button class="linkbtn" id="mlDel" type="button" hidden>Hapus model dari perangkat</button><span class="muted" id="mlStatus" role="status">Model belum diunduh. Nyalakan sakelar di atas untuk mengunduhnya; tanpa itu tidak ada yang diunduh.</span></div>
+              <div class="mlprog" id="mlProgWrap" hidden><div class="progress" id="mlProg" role="progressbar" aria-label="Kemajuan model AI" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="mlpct" id="mlPct">0%</span></div>
               <div id="mlOut"></div>
             </section>
             <section class="mlsec" id="clSec" aria-labelledby="clH" hidden>
@@ -2992,7 +2998,7 @@ function lvl(v) { return v < 35 ? "var(--ok)" : v < 65 ? "var(--warn)" : "var(--
 /* ---- akun di perangkat ini: data tiap akun terenkripsi (AES-GCM, kunci dari kata sandi lewat PBKDF2) ---- */
 // Sesi tersimpan di sessionStorage (hanya tab ini, hilang saat tab ditutup). Tanpa akun = mode tamu seperti biasa.
 var ACC = null, ACC_MEM = null, ACC_DIRTY = null;
-var GLOBAL_KEYS = /^ct_(theme|accent|cshint|tip|site_preview|owner|accounts|acc_.*)$/;
+var GLOBAL_KEYS = /^ct_(theme|accent|cshint|tip|site_preview|owner|accounts|ml_ok|acc_.*)$/;
 (function () {
   try {
     var s = JSON.parse(sessionStorage.getItem("ct_sess") || "null");
@@ -3050,7 +3056,7 @@ function recDec(list) {
 function toast(msg) { var t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 3200); }
 
 CORPUS.forEach(function (c) { c.corpus = true; });
-var APP_VERSION = "4.9.0";
+var APP_VERSION = "4.9.1";
 // Anti clickjacking: CekTeks tidak boleh dibingkai (iframe) oleh situs lain yang bisa menipu pengguna untuk mengeklik.
 (function () {
   var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
@@ -5271,7 +5277,48 @@ function histPut(e) { if (CLOUD_USER) return cloudHistPut(e).then(loadHist, func
 var TF_VER = "4.3.2", TF_CDN = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@" + TF_VER + "/dist/";
 var ML_MODEL = "Xenova/paraphrase-multilingual-MiniLM-L12-v2", ML_SAME = 0.8, ML_NEAR = 0.7;
 var ML_MAX_DOC = 1200, ML_MAX_SRC = 6000, CL_MAX_CHARS = 30000;
-var ML = { pipe: null, p: null, res: null, text: "" }, CL = { res: null, text: "", busy: false };
+var ML = { pipe: null, p: null, res: null, text: "", cached: false }, CL = { res: null, text: "", busy: false };
+var ML_CACHE = "transformers-cache", ML_FILE = "https://huggingface.co/" + ML_MODEL + "/resolve/main/onnx/model_quantized.onnx";
+// Kemajuan dalam persen (0-100) di bilah dan teks; label menjelaskan tahapnya (unduh atau membaca kalimat).
+function mlProg(pct, label) {
+  var w = $("#mlProgWrap"), bar = $("#mlProg"), v = Math.max(0, Math.min(100, Math.round(pct)));
+  if (pct == null) { w.hidden = true; return; }
+  w.hidden = false; bar.querySelector("i").style.width = v + "%"; bar.setAttribute("aria-valuenow", v);
+  $("#mlPct").textContent = v + "%" + (label ? " · " + label : "");
+}
+// Model dianggap tersimpan bila berkas ONNX-nya ada di Cache Storage transformers.js (tidak membuat cache baru).
+function mlCached() {
+  try {
+    if (!window.caches) return Promise.resolve(false);
+    return caches.has(ML_CACHE).then(function (h) { return h && caches.open(ML_CACHE).then(function (c) { return c.match(ML_FILE); }).then(function (r) { return !!r; }); }).catch(function () { return false; });
+  } catch (e) { return Promise.resolve(false); }
+}
+function mlUi() {
+  var on = $("#mlOk").checked;
+  $("#mlRun").disabled = !on; $("#mlDel").hidden = !ML.cached;
+}
+// Mengunduh (atau membuka dari simpanan) model, dengan persentase unduhan di bilah kemajuan.
+function mlEnsure() {
+  if (ML.pipe) return Promise.resolve(ML.pipe);
+  var st = $("#mlStatus");
+  st.textContent = ML.cached ? "Membuka model dari perangkat…" : "Mengunduh model AI. Sekali saja, lalu tersimpan di perangkat.";
+  mlProg(0, ML.cached ? "membuka model" : "mengunduh");
+  return mlPipe(function (f, t) { mlProg(f * 100, (ML.cached ? "membuka " : "mengunduh ") + fmtSize(f * t) + " / " + fmtSize(t)); }).then(function (p) {
+    ML.cached = true; mlUi(); mlProg(null); st.textContent = "Model siap dan tersimpan di perangkat. Bisa dipakai tanpa internet.";
+    return p;
+  }, function (e) { mlProg(null); throw e; });
+}
+function mlInit() {
+  var c = navigator.connection;
+  if (c && (c.saveData || c.type === "cellular" || /2g/.test(c.effectiveType || ""))) $("#mlOkHint").textContent = "(±130 MB, sekali saja; Anda sepertinya memakai data seluler atau mode hemat data)";
+  mlCached().then(function (has) {
+    ML.cached = has;
+    if (has) { $("#mlOk").checked = true; store("ct_ml_ok", "1"); $("#mlStatus").textContent = "Model sudah tersimpan di perangkat ini, jadi langsung aktif. Bisa dipakai tanpa internet."; }
+    else if (store("ct_ml_ok") === "1") { $("#mlOk").checked = true; $("#mlStatus").textContent = "Unduhan model belum selesai. Tekan Jalankan model untuk melanjutkan."; }
+    mlUi();
+  });
+}
+setTimeout(mlInit, 0);
 function loadTf() {
   if (loadTf.p) return loadTf.p;
   // Dari jsDelivr dengan versi dipatok (berkas versi npm tidak bisa diubah); service worker menyimpannya untuk offline.
@@ -5292,12 +5339,14 @@ function mlPipe(onProg) {
     return m.pipeline("feature-extraction", ML_MODEL, { dtype: "q8", progress_callback: function (ev) {
       if (ev.status !== "progress" || !ev.total) return;
       files[ev.file] = [ev.loaded, ev.total];
-      var l = 0, t = 0; Object.keys(files).forEach(function (k) { l += files[k][0]; t += files[k][1]; });
-      onProg(l / t, t);
+      // Hanya berkas besar (model & kamus kata) yang dihitung, agar berkas konfigurasi kecil tidak membuat bilah
+      // melompat ke 100% di awal.
+      var l = 0, t = 0; Object.keys(files).forEach(function (k) { if (files[k][1] >= 1e6) { l += files[k][0]; t += files[k][1]; } });
+      if (t) onProg(l / t, t);
     } });
   }).then(function (p) { ML.pipe = p; return p; }, function (e) {
     ML.p = null;
-    throw new Error(navigator.onLine === false ? "Model belum pernah diunduh di perangkat ini. Sambungkan ke internet sekali untuk mengunduhnya (±120 MB)." : "Model AI gagal dimuat: " + (e.message || e));
+    throw new Error(navigator.onLine === false ? "Model belum pernah diunduh di perangkat ini. Sambungkan ke internet sekali untuk mengunduhnya (±130 MB)." : "Model AI gagal dimuat: " + (e.message || e));
   }));
 }
 function mlEmbed(pipe, list, onStep) {
@@ -5346,14 +5395,12 @@ function mlAnalyze() {
   });
   if (!ss.length) return Promise.reject(new Error("Sumber pembanding tidak berisi kalimat yang cukup panjang."));
   if (total > ss.length) notes.push(fmtNum(ss.length) + " dari " + fmtNum(total) + " kalimat sumber dipakai (sumber yang paling mirip didahulukan)");
-  var prog = $("#mlProg"), bar = prog.querySelector("i"), st = $("#mlStatus");
-  prog.hidden = false; bar.style.width = "0%";
-  st.textContent = ML.pipe ? "Menyiapkan model…" : "Mengunduh model AI (sekali saja, lalu tersimpan di perangkat)…";
-  return mlPipe(function (f, t) { bar.style.width = Math.round(f * 40) + "%"; st.textContent = "Mengunduh model AI: " + Math.round(f * 100) + "% dari " + fmtSize(t) + " (sekali saja)"; }).then(function (pipe) {
-    st.textContent = "Model membaca " + fmtNum(docs.length) + " kalimat naskah…";
-    return mlEmbed(pipe, docs.map(function (d) { return d[0]; }), function (f) { bar.style.width = 40 + Math.round(f * 20) + "%"; }).then(function (dv) {
+  var st = $("#mlStatus"), nAll = docs.length + ss.length;
+  return mlEnsure().then(function (pipe) {
+    st.textContent = "Model membaca " + fmtNum(docs.length) + " kalimat naskah…"; mlProg(0, "membaca kalimat");
+    return mlEmbed(pipe, docs.map(function (d) { return d[0]; }), function (f) { mlProg(f * docs.length / nAll * 100, "membaca kalimat"); }).then(function (dv) {
       st.textContent = "Model membaca " + fmtNum(ss.length) + " kalimat sumber…";
-      return mlEmbed(pipe, ss.map(function (s) { return s.t; }), function (f) { bar.style.width = 60 + Math.round(f * 38) + "%"; }).then(function (sv) { return [dv, sv]; });
+      return mlEmbed(pipe, ss.map(function (s) { return s.t; }), function (f) { mlProg((docs.length + f * ss.length) / nAll * 100, "membaca kalimat"); }).then(function (sv) { return [dv, sv]; });
     });
   }).then(function (v) {
     var dv = v[0], sv = v[1], D = 384, pairs = [], hist = new Array(10).fill(0), sameW = 0, allW = 0, fresh = 0, trans = 0;
@@ -5372,10 +5419,10 @@ function mlAnalyze() {
       pairs.push({ sim: best, doc: d[0], pos: d[1], src: src.t, si: src.si, kind: kind });
     });
     pairs.sort(function (a, b) { return b.sim - a.sim; });
-    prog.hidden = true;
+    mlProg(null);
     return { n: docs.length, nSrc: ss.length, score: allW ? sameW / allW * 100 : 0, fresh: fresh, trans: trans, hist: hist,
       pairs: pairs, same: pairs.filter(function (p) { return p.sim >= ML_SAME; }).length, notes: notes };
-  }, function (e) { prog.hidden = true; throw e; });
+  }, function (e) { mlProg(null); throw e; });
 }
 var ML_KIND = { sama: "Hampir sama persis", parafrase: "Parafrase", terjemahan: "Terjemahan" };
 function mlHistSvg(hist) {
@@ -5463,13 +5510,30 @@ function mlSync() {
   if (CL.res && CL.text !== S.text) { CL.res = null; renderCl(); $("#clStatus").textContent = "Naskah berubah. Jalankan analisis lagi."; }
   $("#clSec").hidden = !clEnabled();
 }
+// Sakelar persetujuan: menyala = boleh mengunduh, dan unduhan langsung dimulai dengan bilah persentase.
+document.addEventListener("change", function (e) {
+  if (e.target.id !== "mlOk") return;
+  var on = e.target.checked; store("ct_ml_ok", on ? "1" : "0"); mlUi();
+  if (!on) { $("#mlStatus").textContent = ML.cached ? "Model tetap tersimpan, tetapi tidak dipakai. Nyalakan lagi untuk memakainya." : "Unduhan model dimatikan."; return; }
+  $("#mlRun").disabled = true;
+  mlEnsure().catch(function (err) { $("#mlStatus").textContent = err.message || String(err); }).then(mlUi);
+});
 document.addEventListener("click", function (e) {
   var go = e.target.closest("[data-mlgo]");
   if (go) return jumpTo(+go.dataset.mlgo);
+  if (e.target.closest("#mlDel")) {
+    if (!confirm("Hapus model AI (±130 MB) dari perangkat ini? Model bisa diunduh lagi kapan saja.")) return;
+    caches.delete(ML_CACHE).then(function () {
+      ML.pipe = null; ML.p = null; ML.cached = false; $("#mlOk").checked = false; store("ct_ml_ok", "0"); mlUi();
+      $("#mlStatus").textContent = "Model dihapus dari perangkat. Nyalakan sakelar untuk mengunduhnya lagi.";
+    });
+    return;
+  }
   if (e.target.closest("#mlRun")) {
+    if (!$("#mlOk").checked) return;
     var b = $("#mlRun"); b.disabled = true;
     mlAnalyze().then(function (r) { ML.res = r; ML.text = S.text; renderMl(); $("#mlStatus").textContent = "Selesai. Model tersimpan di perangkat dan bisa dipakai tanpa internet."; },
-      function (err) { $("#mlStatus").textContent = err.message || String(err); }).then(function () { b.disabled = false; });
+      function (err) { $("#mlStatus").textContent = err.message || String(err); }).then(function () { mlUi(); });
   }
   if (e.target.closest("#clRun")) {
     if (CL.busy) return; CL.busy = true; var c = $("#clRun"); c.disabled = true; $("#clStatus").textContent = "Claude sedang membaca naskah…";
