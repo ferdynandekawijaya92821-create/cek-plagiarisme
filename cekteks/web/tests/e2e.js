@@ -76,8 +76,9 @@ async function download(page, selector) {
   await test("halaman pertama ringan (pustaka dimuat terpisah)", async () => {
     // Yang diunduh browser adalah versi terkompresi (GitHub Pages mengirim gzip); pustaka besar dimuat terpisah.
     const raw = fs.readFileSync(path.join(DOCS, "index.html")), gz = require("zlib").gzipSync(raw, { level: 6 }).length;
-    // Anggaran 180 KB (naik dari 160 KB di v4.7 untuk pembayaran QRIS & akun terenkripsi); tetap lebih kecil dari satu pustaka PDF.
-    ok(gz < 180 * 1024, "docs/index.html terkompresi " + Math.round(gz / 1024) + " KB, lebih dari 180 KB");
+    // Anggaran 190 KB (160 KB di v4.7; 180 KB untuk QRIS & akun terenkripsi; 190 KB di v4.12 untuk kuota, kode akses
+    // bertanda tangan, dan kunci pemilik); tetap lebih kecil dari satu pustaka PDF.
+    ok(gz < 190 * 1024, "docs/index.html terkompresi " + Math.round(gz / 1024) + " KB, lebih dari 190 KB");
     ok(!/pdf\.worker|mammoth\.browser/.test(raw.toString().slice(0, 200000)) || raw.length < 900 * 1024, "pustaka besar ikut tertanam di halaman situs");
   });
   await test("SEO: judul & deskripsi berkata kunci, data terstruktur valid, pengunjung baru melihat Beranda", async () => {
@@ -806,7 +807,7 @@ async function download(page, selector) {
         : [{ DOI: "10.9/lain", title: ["Rancang bangun sistem informasi penggajian di perguruan tinggi swasta"], author: [{ family: "Lain" }], issued: { "date-parts": [[2016]] } }] } });
     });
     await c3.route(/api\.openalex\.org/, (r) => J(r, { results: [] }));
-    await p3.goto(SITE + "#periksa"); await ready(p3);
+    await p3.goto(SITE + "#periksa"); await ready(p3); await p3.evaluate(() => setOwner(true));   // menguji fitur, bukan kuota
 
     await test("OCR: PDF hasil pindaian dikenali teksnya, dibandingkan, dan laporan PDF tetap memuat halaman asli", async () => {
       await p3.setInputFiles("#mainFile", path.join(FIX, "pindaian.pdf"));
@@ -984,6 +985,68 @@ async function download(page, selector) {
       ok(sec === null, "kunci rahasia Supabase tidak ditolak");
       await c7.close();
     });
+    await test("kuota & kode akses: 1 naskah gratis per perangkat, naskah lain terkunci, kode bertanda tangan pemilik membuka kuota, kode palsu ditolak, #pemilik butuh kata sandi", async () => {
+      // 1. Pemilik membuat kata sandi dan kode akses di perangkatnya.
+      const { ctx: co, page: po } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+      await po.goto(SITE + "#pemilik"); await ready(po);
+      await po.waitForSelector("#ocSetup", { state: "visible", timeout: 5000 }).catch(() => {});
+      ok(await po.evaluate(() => isOwner()) && await po.isVisible("#ocSetup"), "pemilik pertama kali tidak bisa membuat kata sandi");
+      await po.fill("#ocPw1", "sandi-pemilik-uji"); await po.fill("#ocPw2", "sandi-pemilik-uji"); await po.click("#ocSetup");
+      await po.waitForFunction(() => pemilikCfg() && document.querySelector("#ocMake"), null, { timeout: 30000 });
+      const pem = await po.evaluate(() => pemilikCfg());
+      ok(!/sandi-pemilik-uji/.test(JSON.stringify(pem)) && await po.evaluate(() => JSON.stringify(ownerCfg()).includes(pemilikCfg().pub)), "kunci pemilik bocor atau tidak ikut site.json");
+      await po.fill("#ocCount", "3"); await po.click("#ocMake"); await po.waitForSelector("#ocLink");
+      const link = await po.inputValue("#ocLink");
+      ok(/#kode=[A-Za-z0-9_-]{96}$/.test(link) && /wa\.me/.test(await po.getAttribute("#ocOut a", "href")), "tautan kode akses salah: " + link);
+      await co.close();
+      // 2. Pengunjung (site.json berisi kunci publik pemilik).
+      const { ctx: cv, page: pv } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+      await cv.addInitScript((pem) => localStorage.setItem("ct_site_preview", JSON.stringify({ warna: "biru", cs: { nama: "CS", whatsapp: "", email: "" }, iklan: { aktif: false }, pemilik: pem })), pem);
+      await pv.goto(SITE + "#periksa"); await ready(pv);
+      const A = "Koperasi simpan pinjam di desa kami berdiri sejak 1998 dan kini melayani lebih dari tiga ratus anggota. Setiap bulan pengurus mencatat pinjaman, angsuran, dan sisa hasil usaha di buku besar yang diperiksa bersama.";
+      const B = "Kebun sekolah kami ditanami cabai, terong, dan kangkung oleh siswa kelas lima. Hasil panen dijual di kantin setiap Jumat dan uangnya dipakai untuk membeli bibit baru serta pupuk kompos dari warga sekitar.";
+      await pv.evaluate((t) => { S.doc = null; setText(t); }, A); await pv.waitForTimeout(500);
+      let r = await pv.evaluate(() => [S.locked, !!document.querySelector("#lockOpen"), document.querySelector("#lockOpen") && document.querySelector("#lockOpen").textContent, getComputedStyle(document.querySelector("#plagRing")).display === "none" || !document.querySelector("#plagRing").getClientRects().length, document.querySelectorAll("#hl mark").length]);
+      ok(r[0] && r[1] && /gratis/.test(r[2]) && r[3] && r[4] === 0, "naskah baru tidak terkunci atau tombol gratis tidak ada: " + JSON.stringify(r));
+      await pv.click("#lockOpen"); await pv.waitForTimeout(300);
+      ok(await pv.evaluate(() => !S.locked && accGet().free === 1) && await pv.isVisible("#plagRing"), "pemeriksaan gratis tidak membuka hasil");
+      await pv.evaluate((t) => setText(t + " Tahun ini koperasi juga membuka layanan tabungan pendidikan."), A); await pv.waitForTimeout(400);
+      ok(await pv.evaluate(() => !S.locked), "revisi naskah yang sama dihitung sebagai naskah baru");
+      await pv.evaluate((t) => { S.doc = null; setText(t); }, B); await pv.waitForTimeout(400);
+      r = await pv.evaluate(() => [S.locked, !!document.querySelector("#lockOpen"), document.querySelector("#lockBody").textContent]);
+      ok(r[0] && !r[1] && /Kuota gratis sudah terpakai/.test(r[2]), "naskah kedua tidak terkunci: " + JSON.stringify(r));
+      await pv.evaluate(() => document.querySelector("#dlPdf").click());
+      await pv.waitForFunction(() => /Buka hasil naskah ini dulu/.test(document.querySelector("#toast").textContent));
+      // Kode palsu: bentuknya benar tetapi ditandatangani kunci lain.
+      const fake = await pv.evaluate(async () => { const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
+        const body = new Uint8Array([1, 99, 255, 255, 1, 2, 3, 4]), sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k.privateKey, body);
+        const all = new Uint8Array(72); all.set(body); all.set(new Uint8Array(sig), 8); return binB64(all); });
+      await pv.fill("#lockCodeIn", fake); await pv.click(".lockcode [type=submit]");
+      await pv.waitForFunction(() => /bukan dari CekTeks/.test(document.querySelector("#toast").textContent));
+      await pv.fill("#lockCodeIn", "ABC123"); await pv.click(".lockcode [type=submit]");
+      await pv.waitForFunction(() => /tidak valid/.test(document.querySelector("#toast").textContent));
+      ok(await pv.evaluate(() => accGet().kredit === 0), "kode palsu menambah kuota");
+      // Kode asli lewat tautan WhatsApp.
+      await pv.goto(link); await pv.reload(); await ready(pv);
+      await pv.waitForFunction(() => accGet().kredit === 3, null, { timeout: 10000 });
+      await pv.evaluate((t) => { S.doc = null; setText(t); }, B); await pv.waitForTimeout(400);
+      ok(/pakai 1 kuota/.test(await pv.textContent("#lockOpen")), "tombol kuota tidak tampil");
+      await pv.click("#lockOpen"); await pv.waitForTimeout(300);
+      ok(await pv.evaluate(() => !S.locked && accGet().kredit === 2), "kuota kode akses tidak terpakai dengan benar");
+      await pv.evaluate((l) => { showView("layanan"); document.querySelector("#kodeIn").value = l; }, link); await pv.click("#kodeCard [type=submit]");
+      await pv.waitForFunction(() => /sudah dipakai/.test(document.querySelector("#toast").textContent));
+      // Fitur besar hanya untuk pemilik / lewat pesanan.
+      ok(await pv.evaluate(() => { showView("massal"); return document.querySelector("#view-layanan").classList.contains("on") && !document.querySelector("#tab-massal").getClientRects().length; }), "Periksa Banyak Dokumen masih terbuka untuk pengunjung");
+      // #pemilik kini meminta kata sandi.
+      await pv.goto(SITE + "#pemilik"); await pv.reload(); await ready(pv);
+      await pv.waitForSelector("#ownDlg:not([hidden])");
+      ok(!(await pv.evaluate(() => isOwner())), "mode pemilik terbuka tanpa kata sandi");
+      await pv.fill("#ownPw", "salah-sandi-1234"); await pv.click("#ownDlgF [type=submit]");
+      await pv.waitForFunction(() => /salah/.test(document.querySelector("#ownErr").textContent), null, { timeout: 20000 });
+      await pv.fill("#ownPw", "sandi-pemilik-uji"); await pv.click("#ownDlgF [type=submit]");
+      await pv.waitForFunction(() => isOwner() && document.querySelector("#ownDlg").hidden, null, { timeout: 20000 });
+      await cv.close();
+    });
     await test("pengunjung tidak melihat pengaturan teknis (mesin pencari, kedalaman, kunci API, abaikan sumber); pemilik lewat #pemilik", async () => {
       const { ctx: cv, page: pv } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
       await pv.addInitScript(() => { if (!sessionStorage.getItem("__init")) { sessionStorage.setItem("__init", "1"); localStorage.setItem("ct_wdepth", "deep"); localStorage.setItem("ct_wauto", "0"); } });
@@ -1011,7 +1074,7 @@ async function download(page, selector) {
           return async (list) => { window.__in.push(...list); if (window.__lambat) await new Promise((r) => setTimeout(r, 30));
             const out = new Float32Array(list.length * 384); list.forEach((t, i) => out.set(vek(t), i * 384)); return { data: out, dims: [list.length, 384] }; };
         }` }));
-      await px.goto(SITE + "#periksa"); await ready(px);
+      await px.goto(SITE + "#periksa"); await ready(px); await px.evaluate(() => setOwner(true));   // menguji fitur, bukan kuota
       // Naskah ±1.500 kalimat bergaya hasil ekstraksi PDF: baris terputus, nomor halaman, kepala halaman berulang.
       const doc = await px.evaluate(() => {
         const kota = ["Medan", "Padang", "Palembang", "Bandung", "Semarang", "Malang", "Kupang", "Ambon", "Jayapura", "Manado"];
@@ -1138,7 +1201,7 @@ async function download(page, selector) {
           await new Promise((r) => { window.__lanjut = r; });   // uji memeriksa bilah persentase, lalu melanjutkan
           return async (list) => { const out = new Float32Array(list.length * 384); list.forEach((t, i) => out.set(vek(t), i * 384)); return { data: out, dims: [list.length, 384] }; };
         }` })));
-      await p8.goto(SITE + "#periksa"); await ready(p8);
+      await p8.goto(SITE + "#periksa"); await ready(p8); await p8.evaluate(() => setOwner(true));   // menguji fitur, bukan kuota
       const EN = "Photosynthesis is the process by which green plants use sunlight to convert water and carbon dioxide into glucose and oxygen.";
       const DOC = "Fotosintesis merupakan proses ketika tumbuhan hijau memakai matahari untuk mengubah air dan karbon dioksida menjadi glukosa dan oksigen. " +
         "Kemarin sore saya membeli sayur bayam dan tempe goreng di pasar dekat rumah nenek untuk makan malam keluarga besar kami semua.";
@@ -1193,7 +1256,7 @@ async function download(page, selector) {
           } },
         }) };
       });
-      await p9.goto(SITE + "#periksa"); await ready(p9);
+      await p9.goto(SITE + "#periksa"); await ready(p9); await p9.evaluate(() => setOwner(true));   // menguji fitur, bukan kuota
       await p9.waitForFunction(() => document.querySelector("#accLbl").textContent === "Dosen");
       const P1 = "Pendidikan karakter merupakan aspek yang sangat penting dalam membentuk generasi muda yang berkualitas di era globalisasi.";
       const P2 = "Di SDN 3 Cibeber, 18 dari 25 siswa kelas lima mengaku jarang membaca buku di rumah menurut survei kami bulan Maret lalu.";
@@ -1255,7 +1318,7 @@ async function download(page, selector) {
   await test("berjalan penuh offline, termasuk PDF dan laporan", async () => {
     const { ctx: c, page: p } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
     await c.route("**/*", (r) => (r.request().url().startsWith("file:") ? r.continue() : r.abort()));
-    await p.goto("file://" + DIST + "#periksa"); await ready(p);
+    await p.goto("file://" + DIST + "#periksa"); await ready(p); await p.evaluate(() => setOwner(true));   // menguji fitur, bukan kuota
     await p.setInputFiles("#mainFile", path.join(FIX, "sample.pdf"));
     await p.waitForFunction(() => S.doc && S.doc.layout, null, { timeout: 30000 });
     const r = await download(p, "#dlPdf");

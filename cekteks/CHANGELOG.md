@@ -2,6 +2,37 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [4.12.0] - 2026-11-30
+### Diubah: model bisnis konsisten (1 pemeriksaan gratis, lalu bayar)
+- **1 pemeriksaan gratis per perangkat.**
+  - Naskah berikutnya terkunci: skor, sumber, sorotan, model AI, Claude, cek internet, dan unduhan laporan tidak
+    tampil sampai pengunjung memakai kuota.
+  - Revisi naskah yang sama tidak dihitung sebagai naskah baru (≥50% rangkaian 5 kata sama).
+  - Contoh teks selalu terbuka.
+- **Kode akses bertanda tangan pemilik.**
+  - Pemilik membuat kode di panel pemilik (jumlah naskah dan masa berlaku), lalu mengirim tautannya lewat WhatsApp.
+  - Kode ditandatangani ECDSA P-256. Kunci rahasianya terenkripsi dengan kata sandi pemilik (PBKDF2 310.000
+    putaran + AES-GCM) di `site.json`, dan situs hanya memeriksa dengan kunci publik.
+  - Kode palsu, kode kedaluwarsa, dan kode yang sudah dipakai di perangkat yang sama ditolak.
+  - Kode bisa dimasukkan di panel Hasil atau di halaman Layanan & Harga.
+- **Mode pemilik dengan kata sandi.**
+  - Setelah kunci pemilik ada di `site.json`, `…/#pemilik` meminta kata sandi pemilik.
+  - Perangkat yang dulu sudah menjadi pemilik harus memasukkan kata sandi sekali.
+- **Fitur besar khusus pemilik atau lewat pesanan:** Periksa Banyak Dokumen, Bandingkan Dokumen, dan Cek Kode
+  Program. Alat kecil (pembuat sitasi, daftar isi, teks tersembunyi) tetap gratis.
+- **Hak cipta.**
+  - `LICENSE` diganti dari MIT menjadi "Hak cipta dilindungi" atas nama CekTeks.
+  - Footer menampilkan "© 2026 CekTeks · Hak cipta dilindungi undang-undang".
+  - Syarat & Ketentuan mendapat bagian Kuota & kode akses serta Hak cipta.
+- **Aplikasi Android/desktop tidak lagi dirilis publik.** Job rilis dihapus, dan hasil build hanya disimpan sebagai
+  artefak Actions selama 1 hari.
+- FAQ dan data terstruktur Google menyebut "1 pemeriksaan gratis per perangkat".
+- Build merapatkan spasi di deklarasi CSS. Anggaran ukuran halaman menjadi 190 KB terkompresi.
+
+### Catatan keamanan
+Situs berjalan seluruhnya di browser. Kuota dan kunci menghentikan pengunjung biasa. Orang yang paham teknis tetap
+bisa mengubah data di browsernya sendiri, tetapi tidak bisa membuat kode akses yang sah tanpa kata sandi pemilik.
+
 ## [4.11.1] - 2026-11-30
 ### Diubah
 - **Pengaturan teknis hanya untuk pemilik.** Pengunjung tidak lagi melihat:

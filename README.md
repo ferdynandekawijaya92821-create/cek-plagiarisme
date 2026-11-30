@@ -1,4 +1,4 @@
-# CekTeks: cek plagiarisme & deteksi AI (v4.11.1)
+# CekTeks: cek plagiarisme & deteksi AI (v4.12.0)
 
 CekTeks adalah situs dan aplikasi untuk memeriksa **kesamaan naskah** (plagiarisme) dan **kemungkinan tulisan AI**
 pada skripsi, jurnal, dan tugas berbahasa Indonesia atau Inggris. Hasilnya berupa laporan PDF ber-QR.
@@ -31,6 +31,9 @@ CekTeks tidak berafiliasi dengan Turnitin. Skor kesamaan dan skor AI adalah alat
   - riwayat pemeriksaan bersifat pribadi per akun.
 - **Laporan** PDF, Word, dan TXT; perbandingan berdampingan; cek sitasi dan daftar pustaka; cek kode program;
   periksa banyak dokumen sekaligus.
+- **Kuota & kode akses**: setiap perangkat mendapat 1 pemeriksaan gratis. Naskah berikutnya terkunci sampai pengunjung
+  memasukkan kode akses yang dibuat pemilik setelah pembayaran QRIS. Kode ditandatangani dengan kunci pemilik.
+  Fitur besar (banyak dokumen, bandingkan dokumen, kode program) khusus pemilik atau lewat pesanan.
 - **Layanan berbayar**: daftar harga, pesanan, dan pembayaran QRIS dengan nominal otomatis.
 
 ## Cara memakai
@@ -53,7 +56,7 @@ CekTeks tidak berafiliasi dengan Turnitin. Skor kesamaan dan skor AI adalah alat
 |---|---|
 | Situs web | Folder `docs/` diterbitkan otomatis ke GitHub Pages oleh `.github/workflows/pages.yml` setiap ada perubahan di `main`. |
 | Pasang di HP/laptop | Buka situsnya, lalu pilih *Pasang aplikasi* atau *Tambahkan ke layar utama*. Setelah dibuka sekali, situs jalan offline. |
-| Aplikasi Android & desktop | Unduh dari halaman *Releases*. Dibangun oleh `.github/workflows/apps.yml`. |
+| Aplikasi Android & desktop | Khusus pemilik: dibangun oleh `.github/workflows/apps.yml` sebagai artefak Actions (1 hari), tidak dirilis publik. |
 | File mandiri | `cekteks/dist/CekTeks.html` berisi seluruh aplikasi dalam satu file dan bisa dibuka langsung di browser. |
 | Server lokal | Jalankan `python3 -m http.server 8080 -d docs`, lalu buka `http://localhost:8080`. |
 
@@ -96,6 +99,7 @@ docs/               situs GitHub Pages (hasil build)
 archive/kalori-cli/ proyek lama Kalori CLI Manager (tidak dipakai CekTeks)
 ```
 
-## Lisensi
+## Hak cipta
 
-MIT, lihat [`LICENSE`](LICENSE). Pustaka pihak ketiga tercantum di [`cekteks/web/VENDOR.md`](cekteks/web/VENDOR.md).
+© 2026 CekTeks. Seluruh hak dilindungi undang-undang, lihat [`LICENSE`](LICENSE). Pustaka pihak ketiga tercantum di
+[`cekteks/web/VENDOR.md`](cekteks/web/VENDOR.md).

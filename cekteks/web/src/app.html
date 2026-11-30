@@ -1405,6 +1405,29 @@ html[data-cmode="umum"] #citeCard { display: none; }
 
 /* v4.11.1: pengaturan teknis hanya untuk pemilik */
 html:not(.owner) .adv { display: none !important; }
+
+/* v4.12.0: kuota gratis, kode akses, mode pemilik */
+#panel.locked > .card:not(#lockCard) { display: none; }
+html.locked #livebar { visibility: hidden; }
+.lockcard .card-b { display: grid; gap: 10px; justify-items: start; padding: 22px 20px; }
+.lockcard h2 { font-size: 20px; margin: 0; }
+.lockcard p { margin: 0; line-height: 1.55; }
+.lock-ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.lock-ic svg { width: 24px; height: 24px; }
+.lockcode { display: grid; gap: 6px; width: 100%; margin-top: 6px; }
+.lockcode label { font-weight: 600; font-size: 13.5px; }
+.lockcode .btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+.lockcode input { flex: 1 1 200px; min-width: 0; }
+.lockq { font-size: 12.5px; }
+.kodecard { margin: 0 0 18px; }
+.kodecard .card-b { display: grid; gap: 8px; }
+.kodecard h2 { font-size: 17px; margin: 0; }
+.kodecard p { margin: 0; }
+.ownsub { font-size: 14px; margin: 8px 0 0; }
+.owndlg { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(15, 20, 35, .45); padding: 16px; }
+.owndlg[hidden] { display: none; }
+.owndlg-in { width: min(380px, 100%); background: var(--surface); border-radius: var(--r); padding: 18px; display: grid; gap: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+.owndlg-in .btnrow { display: flex; gap: 8px; }
 </style>
 
 <aside class="side" id="side" aria-label="Menu utama">
@@ -1414,9 +1437,9 @@ html:not(.owner) .adv { display: none !important; }
       <button class="tab" type="button" id="tab-layanan" data-view="layanan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Layanan &amp; Harga</span></button>
       <span class="side-g">Pemeriksaan</span>
       <button class="tab" type="button" id="tab-periksa" data-view="periksa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3l5 5h-5z"/><circle cx="16.5" cy="16.5" r="3"/><path d="M21 21l-2.3-2.3"/></svg><span>Cek Plagiasi &amp; AI</span></button>
-      <button class="tab" type="button" id="tab-massal" data-view="massal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h9l4 4v12"/><path d="M4 7h9l4 4v10H4z"/><path d="M7 15h7M7 18h5"/></svg><span>Periksa Banyak Dokumen</span></button>
-      <button class="tab" type="button" id="tab-kode" data-view="kode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg><span>Cek Plagiasi Kode Program</span></button>
-      <button class="tab" type="button" id="tab-bandingkan" data-view="bandingkan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/><path d="M10 9h4M10 15h4"/></svg><span>Bandingkan Dokumen</span></button>
+      <button class="tab adv" type="button" id="tab-massal" data-view="massal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h9l4 4v12"/><path d="M4 7h9l4 4v10H4z"/><path d="M7 15h7M7 18h5"/></svg><span>Periksa Banyak Dokumen</span></button>
+      <button class="tab adv" type="button" id="tab-kode" data-view="kode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg><span>Cek Plagiasi Kode Program</span></button>
+      <button class="tab adv" type="button" id="tab-bandingkan" data-view="bandingkan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/><path d="M10 9h4M10 15h4"/></svg><span>Bandingkan Dokumen</span></button>
       <button class="tab" type="button" id="tab-sitasi" data-view="periksa" data-go="cite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h4v4c0 3-1.5 5-4 6"/><path d="M14 7h4v4c0 3-1.5 5-4 6"/></svg><span>Cek Sitasi</span></button>
       <button class="tab" type="button" id="tab-keterbacaan" data-view="periksa" data-go="read"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v15a2 2 0 0 0-2-2H3z"/><path d="M21 5a2 2 0 0 0-2-2h-5a2 2 0 0 0-2 2v15a2 2 0 0 1 2-2h7z"/></svg><span>Keterbacaan</span></button>
       <span class="side-g">Alat naskah</span>
@@ -1481,7 +1504,7 @@ html:not(.owner) .adv { display: none !important; }
           <button type="button" class="btn lg" id="homeSample">Coba contoh teks</button>
         </div>
         <div class="hero-mode"><span>Mode pemeriksaan</span><div class="seg cmode-seg" role="group" aria-label="Mode pemeriksaan"><button type="button" data-cmode="umum" aria-pressed="false">Umum</button><button type="button" data-cmode="akademik" aria-pressed="true">Akademik</button></div><span class="muted cmode-d"></span></div>
-        <p class="hero-n">Seret berkas ke halaman ini atau pilih berkas: PDF (termasuk hasil scan), Word, ODT, PPTX, RTF, atau TXT, maksimal 50 MB. Berkas dibaca langsung di browser Anda dan tidak diunggah ke server mana pun. Alternatif Turnitin untuk cek mandiri; CekTeks tidak berafiliasi dengan Turnitin.</p>
+        <p class="hero-n">Seret berkas ke halaman ini atau pilih berkas: PDF (termasuk hasil scan), Word, ODT, PPTX, RTF, atau TXT, maksimal 50 MB. Berkas dibaca langsung di browser Anda dan tidak diunggah ke server mana pun. Setiap perangkat mendapat 1 pemeriksaan gratis. Alternatif Turnitin untuk cek mandiri; CekTeks tidak berafiliasi dengan Turnitin.</p>
       </div>
       <figure class="hsheet" aria-hidden="true">
         <svg viewBox="0 0 440 470" role="presentation" focusable="false">
@@ -1634,6 +1657,7 @@ html:not(.owner) .adv { display: none !important; }
 
       <!-- ===== Panel hasil ===== -->
       <section class="panel" id="panel" aria-label="Hasil pemeriksaan">
+        <div class="card lockcard" id="lockCard" hidden><div class="card-b" id="lockBody" aria-live="polite"></div></div>
         <div class="card">
           <div class="summary"><div class="eyebrow">Hasil pemeriksaan</div><p id="summaryText">—</p><div class="demonote" id="demoNote" role="note" hidden></div></div>
           <div class="scores2">
@@ -2108,6 +2132,9 @@ html:not(.owner) .adv { display: none !important; }
           <details class="acc" id="ownerAcc">
             <summary><span class="hic"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><span><b>Pengaturan situs (untuk pemilik)</b><span class="muted">warna bawaan, kontak CS, iklan berjalan &amp; banner</span></span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></summary>
             <div class="card-b stack">
+              <h3 class="ownsub">Kata sandi pemilik &amp; kode akses</h3>
+              <div class="ownerform" id="ownKeys"></div>
+              <h3 class="ownsub">Pengaturan situs</h3>
               <p class="hint" style="margin:0">CekTeks tidak punya server, jadi pengaturan yang terlihat oleh <b>semua pengunjung</b> disimpan di berkas <code>cekteks/web/site.json</code> di GitHub. Isi formulir ini, tekan <b>Pratinjau</b> untuk melihat hasilnya di perangkat ini, lalu <b>Salin site.json</b> dan tempel ke editor GitHub. Situs dan aplikasi diperbarui otomatis 1–2 menit setelah disimpan.</p>
               <div class="ownerform" id="ownerForm">
                 <div class="two">
@@ -2342,6 +2369,12 @@ html:not(.owner) .adv { display: none !important; }
     </div>
     <div class="pricing" id="lyPaket"></div>
     <p class="hint" id="lyNote" style="margin:0 0 18px"></p>
+    <div class="card kodecard" id="kodeCard"><div class="card-b">
+      <h2>Sudah bayar? Masukkan kode akses</h2>
+      <p class="muted">Setiap perangkat mendapat 1 pemeriksaan gratis. Setelah pembayaran QRIS dicek, kami kirim tautan kode akses lewat WhatsApp; buka tautannya di HP/laptop yang dipakai memeriksa, atau tempel kodenya di sini.</p>
+      <form class="lockcode" data-redeem><label for="kodeIn" class="sr-only">Kode akses</label><div class="btnrow"><input type="text" id="kodeIn" autocomplete="off" spellcheck="false" placeholder="Tempel kode atau tautan dari kami"><button type="submit" class="btn primary">Pakai kode</button></div></form>
+      <p class="muted" id="kuotaInfo"></p>
+    </div></div>
     <div class="helpgrid">
       <div class="card" id="pesan">
         <div class="card-h"><h2 class="hic"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg></span>Formulir pesanan</h2></div>
@@ -2421,7 +2454,7 @@ html:not(.owner) .adv { display: none !important; }
       </article>
       <article class="card gcard legal" id="syarat">
         <h2>Syarat &amp; Ketentuan</h2>
-        <p class="upd">Terakhir diperbarui 21 November 2026</p>
+        <p class="upd">Terakhir diperbarui 30 November 2026</p>
         <p>Dengan memakai CekTeks atau memesan layanan pemeriksaan, Anda menyetujui ketentuan berikut.</p>
         <h3>1. Tentang CekTeks</h3>
         <p>CekTeks adalah alat bantu untuk memeriksa kemiripan naskah dan memperkirakan tulisan buatan AI. CekTeks tidak berafiliasi dengan, tidak disponsori, dan tidak memakai mesin Turnitin atau layanan pemeriksa lain yang disebut di situs ini.</p>
@@ -2452,6 +2485,14 @@ html:not(.owner) .adv { display: none !important; }
         <p>CekTeks disediakan apa adanya. Kami berusaha menjaga hasil seakurat mungkin, tetapi tidak bertanggung jawab atas keputusan yang diambil semata-mata berdasarkan skor, maupun atas gangguan layanan pencarian pihak ketiga.</p>
         <h3>8. Perubahan ketentuan</h3>
         <p>Ketentuan ini dapat diperbarui sewaktu-waktu. Tanggal pembaruan terakhir tercantum di bagian atas.</p>
+              <h3>9. Kuota gratis &amp; kode akses</h3>
+        <ul>
+          <li>Setiap perangkat mendapat 1 pemeriksaan naskah gratis. Revisi naskah yang sama tidak dihitung sebagai naskah baru.</li>
+          <li>Naskah berikutnya dibuka dengan kode akses yang kami kirim setelah pembayaran QRIS diterima. Satu kode berlaku untuk jumlah naskah dan masa berlaku yang tertera, di satu perangkat, dan tidak boleh diperjualbelikan.</li>
+          <li>Mengakali kuota atau kode akses, termasuk mengubah kode situs atau data di browser, melanggar ketentuan ini.</li>
+        </ul>
+        <h3>10. Hak cipta</h3>
+        <p>Situs, aplikasi, kode sumber, tampilan, dan isi CekTeks adalah milik CekTeks dan dilindungi undang-undang hak cipta. Dilarang menyalin, mengubah, menerbitkan ulang, atau membuat layanan serupa dari CekTeks tanpa izin tertulis. Naskah yang Anda periksa tetap milik Anda.</p>
       </article>
     </div>
   </section>
@@ -2466,7 +2507,7 @@ html:not(.owner) .adv { display: none !important; }
         <p class="foot-h">Layanan</p>
         <button class="linkbtn" type="button" data-goto="periksa">Cek plagiasi &amp; AI</button>
         <button class="linkbtn" type="button" data-goto="layanan">Layanan &amp; harga</button>
-        <button class="linkbtn" type="button" data-goto="kode">Cek kode program</button>
+        <button class="linkbtn adv" type="button" data-goto="kode">Cek kode program</button>
         <button class="linkbtn" type="button" id="footVerify">Verifikasi laporan</button>
       </div>
       <div>
@@ -2482,10 +2523,16 @@ html:not(.owner) .adv { display: none !important; }
         <button class="linkbtn" type="button" data-goto="bantuan" data-anchor="syarat">Syarat &amp; ketentuan</button>
       </div>
     </nav>
-    <div class="foot-base"><span>© 2026 CekTeks · Dibuat di Indonesia</span><span>Tidak berafiliasi dengan Turnitin.</span><span class="num" id="appVersion"></span></div>
+    <div class="foot-base"><span>© 2026 CekTeks · Hak cipta dilindungi undang-undang</span><span>Tidak berafiliasi dengan Turnitin.</span><span class="num" id="appVersion"></span></div>
   </footer>
 </main>
 
+<div class="owndlg" id="ownDlg" hidden><form class="owndlg-in" id="ownDlgF" role="dialog" aria-modal="true" aria-labelledby="ownDlgT">
+  <b id="ownDlgT">Masuk sebagai pemilik</b>
+  <label class="field" for="ownPw">Kata sandi pemilik<input type="password" id="ownPw" autocomplete="current-password" required></label>
+  <span class="muted" id="ownErr" role="alert"></span>
+  <div class="btnrow"><button type="submit" class="btn primary">Masuk</button><button type="button" class="btn" id="ownCancel">Batal</button></div>
+</form></div>
 <div class="busy" id="busy" role="status" aria-live="polite" hidden><span class="spin" aria-hidden="true"></span><span id="busyText">Memproses…</span><span class="bbar" id="busyBarWrap" hidden><i id="busyBar"></i></span></div>
 <div class="windrop" id="winDrop" hidden><div class="windrop-in"><svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6h14l10 10v24a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M28 6v10h10"/><path d="M25 34V22M20 27l5-5 5 5"/></svg><strong>Lepaskan untuk memeriksa</strong><span>PDF, Word, ODT, PPTX, RTF, atau TXT</span></div></div>
 <div class="drawer" id="drawer" hidden>
@@ -2495,7 +2542,7 @@ html:not(.owner) .adv { display: none !important; }
       <span class="bdg" id="drBadge">1</span>
       <div class="drawer-t"><b id="drTitle">Sumber</b><span class="muted" id="drSub"></span></div>
       <a class="btn sm" id="drLink" target="_blank" rel="noopener" hidden>Buka sumber</a>
-      <button type="button" class="btn sm" id="drBlock" hidden title="Selalu abaikan situs ini di setiap pemeriksaan">Abaikan selalu</button>
+      <button type="button" class="btn sm adv" id="drBlock" hidden title="Selalu abaikan situs ini di setiap pemeriksaan">Abaikan selalu</button>
       <button type="button" class="btn sm icon-only" data-close="1" id="drClose" aria-label="Tutup perbandingan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </header>
     <div class="drawer-sum" id="drSum"></div>
@@ -3044,7 +3091,7 @@ function lvl(v) { return v < 35 ? "var(--ok)" : v < 65 ? "var(--warn)" : "var(--
 var ACC = null, ACC_MEM = null, ACC_DIRTY = null;
 // Hash saat halaman dibuka, sebelum router halaman menggantinya (mis. #pemilik untuk membuka pengaturan pemilik).
 var BOOT_HASH = location.hash;
-var GLOBAL_KEYS = /^ct_(theme|accent|cshint|tip|site_preview|owner|accounts|ml_ok|ml_model|ml_sens|acc_.*)$/;
+var GLOBAL_KEYS = /^ct_(theme|accent|cshint|tip|site_preview|owner|owner_ck|akses|accounts|ml_ok|ml_model|ml_sens|acc_.*)$/;
 (function () {
   try {
     var s = JSON.parse(sessionStorage.getItem("ct_sess") || "null");
@@ -3102,7 +3149,7 @@ function recDec(list) {
 function toast(msg) { var t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 3200); }
 
 CORPUS.forEach(function (c) { c.corpus = true; });
-var APP_VERSION = "4.11.1";
+var APP_VERSION = "4.12.0";
 // Anti clickjacking: CekTeks tidak boleh dibingkai (iframe) oleh situs lain yang bisa menipu pengguna untuk mengeklik.
 (function () {
   var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
@@ -3135,7 +3182,9 @@ var S = { excluded: new Map(), userSources: [], webSources: [], doc: null, mode:
 try { S.userSources = JSON.parse(store("ct_sources") || "[]"); } catch (e) { S.userSources = []; }
 
 /* ---- tabs ---- */
+var OWNER_VIEWS = ["massal", "kode", "bandingkan"];
 function showView(v, go) {
+  if (OWNER_VIEWS.indexOf(v) >= 0 && !isOwner()) { if (typeof toast === "function") toast("Fitur ini tersedia lewat paket layanan. Pesan di halaman Layanan & Harga."); v = "layanan"; go = null; }
   document.querySelectorAll(".side .tab[data-view]").forEach(function (b) {
     var on = go ? b.dataset.go === go : b.dataset.view === v && !b.dataset.go;
     if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
@@ -3604,6 +3653,7 @@ function run() {
   }
   S.plag.smallExcluded = smallN; S.plag.blockedN = nAll - srcs.length;
   S.ai = nWords ? detectAI(text) : null;
+  S.locked = !docUnlocked(text);
   setTimeout(function () { if (window.DEMO_SOURCES) renderDemoNote(); }, 0);
   setTimeout(function () { if (window.ML) mlSync(); }, 0);
   var p = S.plag, a = S.ai;
@@ -3675,6 +3725,7 @@ function run() {
   if ($("#view-daftarisi").classList.contains("on")) renderToc();
   renderHL();
   if (S.webSources.length && typeof renderWebList === "function") renderWebList();
+  renderLock();
   $("#statusDot").classList.remove("busy"); $("#statusText").textContent = "Analisis langsung";
 }
 
@@ -3694,6 +3745,7 @@ function renderHL() {
   $("#focusBar").hidden = !fs;
   if (fs) $("#focusText").innerHTML = 'Menampilkan sumber <span class="bdg sm" style="background:' + srcColor(fs.no)[0] + '">' + fs.no + "</span> " + esc(fs.domain) + " · " + pctLabel(fs.share);
   if (!t.trim()) { $("#hl").innerHTML = ""; $("#legend").innerHTML = ""; return; }
+  if (S.locked) { $("#hl").innerHTML = esc(t); $("#legend").innerHTML = "<span>Hasil naskah ini masih terkunci. Buka di panel Hasil.</span>"; scheduleGutter(); return; }
   if (S.hl === "plag") {
     spans = S.plag.matches.map(function (m) { return { s: m.start, e: m.end, no: m.no, para: m.para, t: (m.para ? "Kemiripan makna / parafrase" : "Sama persis") + " · sumber " + m.no + ": " + m.source }; });
     // Kalimat yang hanya ditemukan model AI (parafrase berat atau terjemahan) ikut disorot bila tidak tumpang tindih.
@@ -4848,7 +4900,7 @@ function renderAds() { ADS = []; mountAds($("#adHome"), 0); mountAds($("#adPanel
 var FAQ = [
   { c: "Umum", q: "Apa itu CekTeks?", k: "apa cekteks tentang fungsi kegunaan", a: "CekTeks memeriksa kesamaan naskah dengan sumber di internet, jurnal, repositori kampus, dan bank naskah Anda, lalu memperkirakan kemungkinan tulisan AI. Analisis berjalan di perangkat Anda dan hasilnya bisa diunduh sebagai laporan PDF." },
   { c: "Umum", q: "Bagaimana cara memeriksa naskah?", k: "cara cek periksa unggah upload mulai langkah pakai menggunakan", a: "Buka Cek Plagiasi & AI, lalu unggah PDF atau Word, atau tempel teks. Hasil langsung muncul. Tekan Cari untuk mencocokkan dengan sumber internet dan jurnal, lalu unduh laporan PDF.", go: ["#periksa", "Mulai periksa"] },
-  { c: "Umum", q: "Apakah CekTeks gratis?", k: "gratis bayar harga biaya tarif jasa berbayar langganan premium", a: "Semua fitur CekTeks gratis, tanpa akun dan tanpa langganan. Bila Anda ingin naskah diperiksakan oleh kami beserta laporannya, lihat paket di halaman Layanan & Harga.", go: ["#layanan", "Lihat layanan & harga"] },
+  { c: "Umum", q: "Apakah CekTeks gratis?", k: "gratis bayar harga biaya tarif jasa berbayar langganan premium", a: "Setiap perangkat mendapat 1 pemeriksaan naskah gratis (revisi naskah yang sama tidak dihitung lagi). Untuk naskah berikutnya, pilih paket di halaman Layanan & Harga, bayar dengan QRIS, lalu masukkan kode akses yang kami kirim lewat WhatsApp. Alat kecil seperti pembuat sitasi dan daftar isi tetap gratis.", go: ["#layanan", "Lihat layanan & harga"] },
   { c: "Hasil", q: "Kenapa skor saya berbeda dengan Turnitin atau situs lain?", k: "beda berbeda turnitin mulfu skor hasil lain selisih", a: "Setiap layanan memakai basis data dan aturan berbeda. Turnitin juga membandingkan dengan basis data tugas dan jurnal tertutup yang tidak terbuka untuk umum, sedangkan CekTeks memakai sumber terbuka dan bank naskah Anda. Pengaturan seperti mengabaikan daftar pustaka, kutipan, dan sumber kecil juga mengubah skor." },
   { c: "Umum", q: "Apakah CekTeks sama dengan Turnitin?", k: "turnitin sama resmi kampus alternatif", a: "Tidak. CekTeks adalah alternatif untuk cek mandiri sebelum naskah dikumpulkan dan tidak berafiliasi dengan Turnitin. CekTeks memakai sumber terbuka (jurnal, repositori kampus, Wikipedia, dan web) serta bank naskah Anda, jadi skornya bisa berbeda dengan Turnitin di kampus." },
   { c: "Hasil", q: "Kenapa kesamaan 0% padahal naskah panjang?", k: "nol 0 persen kosong tidak ada sumber rendah", a: "Pastikan cek internet sudah berjalan (tombol Cari) dan perangkat sedang online. Tanpa cek internet, naskah hanya dibandingkan dengan sumber di halaman Sumber dan bank naskah. Untuk naskah panjang, pilih kedalaman Mendalam.", go: ["#periksa", "Buka pemeriksaan"] },
@@ -5018,6 +5070,7 @@ function ownerCfg() {
       paket: lines($("#oPaket").value).map(function (l) { var p = splitBar(l); return { nama: p[0] || "", harga: p[1] || "", satuan: p[2] || "", fitur: (p[3] || "").split(";").map(function (f) { return f.trim(); }).filter(Boolean), unggulan: /^(ya|y|true|1)$/i.test(p[4] || "") }; }).filter(function (x) { return x.nama; }) },
     pembayaran: { qris: $("#oQris").value.trim(), kode_unik: true },
     google_verifikasi: $("#oGoogle").value.trim(),
+    pemilik: pemilikCfg() || undefined,
     domain: $("#oDomain").value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, ""),
     ai_online: { aktif: !((window.CEKTEKS_SITE || {}).ai_online && window.CEKTEKS_SITE.ai_online.aktif === false) },
     iklan: { aktif: $("#oAds").checked,
@@ -5841,6 +5894,201 @@ document.addEventListener("click", function (e) {
     clAnalyze().then(function (r) { CL.res = r; CL.text = S.text; renderCl(); $("#clStatus").textContent = "Selesai."; },
       function (err) { $("#clStatus").textContent = err.message || String(err); }).then(function () { CL.busy = false; c.disabled = false; });
   }
+});
+
+/* ---- akses berbayar: 1 pemeriksaan gratis per perangkat, lalu kode akses dari pemilik ----
+   Kode akses ditandatangani (ECDSA P-256) dengan kunci rahasia pemilik. Kunci rahasia disimpan terenkripsi
+   (AES-GCM, kunci dari kata sandi pemilik lewat PBKDF2) di site.json, jadi hanya pemegang kata sandi yang bisa
+   membuat kode; situs hanya memegang kunci publik untuk memeriksa keaslian kode.
+   Catatan jujur: situs ini berjalan seluruhnya di browser. Orang yang paham teknis tetap bisa mengakali kunci di
+   perangkatnya sendiri; pembatasan ini menghentikan pengunjung biasa, bukan peretas. */
+var FREE_QUOTA = 1, ACC_KEY = "ct_akses";
+function binB64(buf) { var s = "", b = new Uint8Array(buf); for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function b64Bin(s) { s = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var bin = atob(s), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; }
+function pemilikCfg() {
+  // Kunci di site.json (berlaku untuk semua pengunjung) selalu diutamakan; pratinjau hanya dipakai sebelum diterbitkan.
+  var p = (window.CEKTEKS_SITE || {}).pemilik;
+  if (!(p && p.pub)) { try { p = (JSON.parse(store("ct_site_preview") || "null") || {}).pemilik; } catch (e) { p = null; } }
+  return p && p.pub && p.check && p.salt && p.priv ? p : null;
+}
+function accGet() { var a = null; try { a = JSON.parse(store(ACC_KEY) || "null"); } catch (e) {} a = a && typeof a === "object" ? a : {}; a.free = a.free | 0; a.kredit = a.kredit | 0; a.docs = a.docs || []; a.used = a.used || []; return a; }
+function accSave(a) { a.docs = a.docs.slice(-60); a.used = a.used.slice(-300); store(ACC_KEY, JSON.stringify(a)); }
+// Sidik naskah: sampel hash rangkaian 5 kata. Revisi naskah yang sama (≥50% rangkaian sama) tidak dihitung naskah baru.
+function docFp(text) {
+  var w = words(text), seen = {}, out = [];
+  for (var i = 0; i + 5 <= w.length && out.length < 800; i++) {
+    var s = w[i] + " " + w[i + 1] + " " + w[i + 2] + " " + w[i + 3] + " " + w[i + 4], h = 2166136261;
+    for (var k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
+    if (h % 4 === 0 && !seen[h]) { seen[h] = 1; out.push(h); }
+  }
+  return out;
+}
+function fpSame(a, b) {
+  if (!a.length || !b.length) return false;
+  var B = new Set(b), n = 0; a.forEach(function (h) { if (B.has(h)) n++; });
+  return n / Math.min(a.length, b.length) >= 0.5;
+}
+function isOwner() { return document.documentElement.classList.contains("owner"); }
+function docUnlocked(text) {
+  if (isOwner() || S.sample || S.demo || !String(text || "").trim()) return true;
+  var fp = docFp(text); if (!fp.length) return true;                       // terlalu pendek untuk dinilai
+  return accGet().docs.some(function (d) { return fpSame(fp, d); });
+}
+function unlockDoc() {
+  var a = accGet(), how = "";
+  if (a.free < FREE_QUOTA) { a.free++; how = "gratis"; } else if (a.kredit > 0) { a.kredit--; how = "kuota"; } else return "";
+  a.docs.push(docFp(S.text)); accSave(a); return how;
+}
+function renderLock() {
+  var a = accGet(), el = $("#lockBody"), canFree = a.free < FREE_QUOTA;
+  $("#panel").classList.toggle("locked", !!S.locked); $("#lockCard").hidden = !S.locked; document.documentElement.classList.toggle("locked", !!S.locked);
+  if (S.locked) $("#msChip").textContent = "terkunci";
+  var quota = '<p class="muted lockq">Sisa di perangkat ini: <b>' + (canFree ? FREE_QUOTA - a.free + " gratis" : "0 gratis") + "</b> · <b>" + a.kredit + "</b> naskah dari kode akses.</p>";
+  el.innerHTML = '<div class="lock-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>' +
+    (canFree || a.kredit > 0
+      ? "<h2>Hasil naskah ini siap dibuka</h2><p>" + (canFree ? "Setiap perangkat mendapat <b>1 pemeriksaan gratis</b>. Revisi naskah yang sama tidak dihitung lagi." : "Membuka hasil memakai <b>1 naskah</b> dari kuota kode akses Anda.") + "</p>" +
+        '<button type="button" class="btn primary" id="lockOpen">' + (canFree ? "Lihat hasil (gratis)" : "Lihat hasil (pakai 1 kuota)") + "</button>"
+      : "<h2>Kuota gratis sudah terpakai</h2><p>Untuk memeriksa naskah lain, pilih paket dan bayar dengan QRIS. Setelah pembayaran dicek, kami kirim <b>kode akses</b> lewat WhatsApp.</p>" +
+        '<div class="btnrow"><button type="button" class="btn primary" data-goto-view="layanan">Lihat paket &amp; bayar</button></div>') +
+    '<form class="lockcode" data-redeem><label for="lockCodeIn">Punya kode akses?</label><div class="btnrow"><input type="text" id="lockCodeIn" autocomplete="off" spellcheck="false" placeholder="Tempel kode atau tautan dari kami"><button type="submit" class="btn">Pakai kode</button></div></form>' + quota;
+}
+function applyLock() { S.locked = !docUnlocked(S.text); renderLock(); }
+// Tombol hasil (unduh, bagikan, cek internet, model AI, Claude, simpan ke bank) tidak bekerja selama terkunci.
+document.addEventListener("click", function (e) {
+  if (!S.locked) return;
+  if (e.target.closest("#dlPdf, #dlDoc, #dlTxt, #copyReport, #shareCard, #printBtn, #webBtn, #mlRun, #clRun, #bankSave, #demoMl, #hl mark")) {
+    e.preventDefault(); e.stopImmediatePropagation(); toast("Buka hasil naskah ini dulu (kuota gratis atau kode akses).");
+  }
+}, true);
+document.addEventListener("click", function (e) {
+  if (e.target.closest("#lockOpen")) {
+    var how = unlockDoc(); if (!how) { renderLock(); return; }
+    S.locked = false; run(); toast(how === "gratis" ? "Pemeriksaan gratis dipakai untuk naskah ini." : "1 naskah dipakai dari kuota kode akses.");
+  }
+  var g = e.target.closest("[data-goto-view]"); if (g) showView(g.dataset.gotoView);
+});
+document.addEventListener("submit", function (e) {
+  var f = e.target.closest("[data-redeem]"); if (!f) return;
+  e.preventDefault(); var inp = f.querySelector("input");
+  redeemCode(inp.value).then(function (msg) { inp.value = ""; toast(msg); if (S.text) applyLock(); renderKuota(); }, function (err) { toast(err.message); });
+});
+// ---- kode akses: 8 bita isi (versi, jumlah naskah, hari kedaluwarsa, nomor acak) + tanda tangan ECDSA 64 bita ----
+function codeFromInput(s) { s = String(s || "").trim(); var m = /kode=([A-Za-z0-9_-]{60,})/.exec(s); return m ? m[1] : s.replace(/\s+/g, ""); }
+function pubKey() {
+  var p = pemilikCfg(); if (!p) return Promise.reject(new Error("Kode akses belum bisa dipakai: pemilik situs belum mengatur kunci."));
+  return crypto.subtle.importKey("raw", b64Bin(p.pub), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+}
+function verifyCode(code) {
+  var raw; try { raw = b64Bin(codeFromInput(code)); } catch (e) { raw = null; }
+  if (!raw || raw.length !== 72 || raw[0] !== 1) return Promise.reject(new Error("Kode akses tidak valid. Salin ulang kode dari pesan kami."));
+  var body = raw.slice(0, 8), sig = raw.slice(8);
+  return pubKey().then(function (k) { return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, k, sig, body); }).then(function (ok) {
+    if (!ok) throw new Error("Kode akses tidak valid atau bukan dari CekTeks.");
+    var exp = (body[2] << 8 | body[3]) * 864e5, nonce = binB64(body.slice(4));
+    return { count: body[1], exp: exp, nonce: nonce };
+  });
+}
+function redeemCode(code) {
+  return verifyCode(code).then(function (c) {
+    if (Date.now() > c.exp + 864e5) throw new Error("Kode akses sudah kedaluwarsa. Hubungi CS kami.");
+    var a = accGet(); if (a.used.indexOf(c.nonce) >= 0) throw new Error("Kode ini sudah dipakai di perangkat ini.");
+    a.used.push(c.nonce); a.kredit += c.count; accSave(a);
+    return "Kode diterima: +" + c.count + " naskah. Sisa kuota " + a.kredit + " naskah.";
+  });
+}
+function renderKuota() {
+  var a = accGet(), el = $("#kuotaInfo"); if (!el) return;
+  el.textContent = "Kuota di perangkat ini: " + Math.max(0, FREE_QUOTA - a.free) + " gratis · " + a.kredit + " naskah dari kode akses.";
+}
+// ---- kunci pemilik ----
+var OWN = { key: null };
+function ownBits(pw, salt, iter) {
+  return crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"])
+    .then(function (k) { return crypto.subtle.deriveBits({ name: "PBKDF2", salt: salt, iterations: iter, hash: "SHA-256" }, k, 512); })
+    .then(function (b) { return new Uint8Array(b); });
+}
+function ownCheck(bits) { return crypto.subtle.digest("SHA-256", bits.slice(32)).then(binB64); }
+function ownSetup(pw) {
+  if (String(pw).length < 10) return Promise.reject(new Error("Kata sandi pemilik minimal 10 karakter."));
+  var salt = crypto.getRandomValues(new Uint8Array(16)), iter = 310000, bits, pair, out = { v: 1, iter: iter, salt: binB64(salt) };
+  return ownBits(pw, salt, iter).then(function (b) { bits = b; return ownCheck(b); }).then(function (ck) {
+    out.check = ck; return crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  }).then(function (p) { pair = p; return crypto.subtle.exportKey("raw", p.publicKey); }).then(function (pub) {
+    out.pub = binB64(pub); return crypto.subtle.exportKey("pkcs8", pair.privateKey);
+  }).then(function (priv) {
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.importKey("raw", bits.slice(0, 32), "AES-GCM", false, ["encrypt"])
+      .then(function (k) { return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, priv); })
+      .then(function (enc) { out.priv = binB64(iv) + "." + binB64(enc); OWN.key = pair.privateKey; return out; });
+  });
+}
+function ownUnlock(pw) {
+  var p = pemilikCfg(); if (!p) return Promise.reject(new Error("Kata sandi pemilik belum dibuat."));
+  var bits;
+  return ownBits(pw, b64Bin(p.salt), p.iter || 310000).then(function (b) { bits = b; return ownCheck(b); }).then(function (ck) {
+    if (ck !== p.check) throw new Error("Kata sandi pemilik salah.");
+    var parts = p.priv.split(".");
+    return crypto.subtle.importKey("raw", bits.slice(0, 32), "AES-GCM", false, ["decrypt"])
+      .then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: b64Bin(parts[0]) }, k, b64Bin(parts[1])); })
+      .then(function (pk) { return crypto.subtle.importKey("pkcs8", pk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]); })
+      .then(function (k) { OWN.key = k; return true; });
+  });
+}
+function makeCode(count, days) {
+  if (!OWN.key) return Promise.reject(new Error("Masukkan kata sandi pemilik dulu."));
+  var body = new Uint8Array(8), exp = Math.floor(Date.now() / 864e5) + Math.max(1, Math.min(365, days | 0));
+  body[0] = 1; body[1] = Math.max(1, Math.min(255, count | 0)); body[2] = exp >> 8 & 255; body[3] = exp & 255;
+  body.set(crypto.getRandomValues(new Uint8Array(4)), 4);
+  return crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, OWN.key, body).then(function (sig) {
+    var all = new Uint8Array(72); all.set(body); all.set(new Uint8Array(sig), 8); return binB64(all);
+  });
+}
+// Pemilik terverifikasi bila kata sandinya pernah dimasukkan di perangkat ini untuk kunci yang sedang berlaku.
+function ownerValid() { var p = pemilikCfg(); return store("ct_owner") === "1" && (!p || store("ct_owner_ck") === p.check); }
+function askOwnerPw(title) {
+  return new Promise(function (res, rej) {
+    var d = $("#ownDlg"); $("#ownDlgT").textContent = title || "Masuk sebagai pemilik"; $("#ownPw").value = ""; $("#ownErr").textContent = "";
+    d.hidden = false; setTimeout(function () { $("#ownPw").focus(); }, 30);
+    function done(ok) { d.hidden = true; $("#ownDlgF").onsubmit = null; $("#ownCancel").onclick = null; ok ? res() : rej(new Error("Dibatalkan.")); }
+    $("#ownCancel").onclick = function () { done(false); };
+    $("#ownDlgF").onsubmit = function (e) {
+      e.preventDefault(); $("#ownErr").textContent = "Memeriksa…";
+      ownUnlock($("#ownPw").value).then(function () { store("ct_owner_ck", pemilikCfg().check); done(true); }, function (err) { $("#ownErr").textContent = err.message; });
+    };
+  });
+}
+function renderOwnKeys() {
+  var p = pemilikCfg(), el = $("#ownKeys"); if (!el) return;
+  el.innerHTML = p
+    ? '<p class="hint" style="margin:0">Kata sandi pemilik sudah diatur. Buat <b>kode akses</b> untuk pembeli setelah pembayaran QRIS dicek, lalu kirim tautannya lewat WhatsApp. Satu kode berlaku di satu perangkat pembeli.</p>' +
+      '<div class="two"><label for="ocCount">Jumlah naskah<input type="number" id="ocCount" min="1" max="255" value="1" inputmode="numeric"></label><label for="ocDays">Berlaku (hari)<input type="number" id="ocDays" min="1" max="365" value="30" inputmode="numeric"></label></div>' +
+      '<div class="btnrow"><button type="button" class="btn primary" id="ocMake">Buat kode akses</button></div><div id="ocOut"></div>'
+    : '<p class="hint" style="margin:0"><b>Langkah pertama:</b> buat kata sandi pemilik (minimal 10 karakter, simpan baik-baik; tidak bisa dipulihkan). Setelah itu tekan <b>Salin site.json</b> dan simpan di GitHub. Sejak saat itu hanya pemegang kata sandi yang bisa membuka mode pemilik dan membuat kode akses.</p>' +
+      '<div class="two"><label for="ocPw1">Kata sandi pemilik<input type="password" id="ocPw1" autocomplete="new-password" minlength="10"></label><label for="ocPw2">Ulangi<input type="password" id="ocPw2" autocomplete="new-password" minlength="10"></label></div>' +
+      '<div class="btnrow"><button type="button" class="btn primary" id="ocSetup">Buat kata sandi pemilik</button></div>';
+}
+document.addEventListener("click", function (e) {
+  if (e.target.closest("#ocSetup")) {
+    var a = $("#ocPw1").value, b = $("#ocPw2").value;
+    if (a !== b) return toast("Kedua kata sandi tidak sama.");
+    ownSetup(a).then(function (p) {
+      var prev = null; try { prev = JSON.parse(store("ct_site_preview") || "null"); } catch (x) {}
+      prev = prev && typeof prev === "object" ? prev : ownerCfg(); prev.pemilik = p;
+      store("ct_site_preview", JSON.stringify(prev)); store("ct_owner_ck", p.check); renderOwnKeys();
+      toast("Kata sandi pemilik dibuat. Tekan Salin site.json lalu simpan di GitHub agar berlaku untuk semua pengunjung.");
+    }, function (err) { toast(err.message); });
+  }
+  if (e.target.closest("#ocMake")) {
+    (OWN.key ? Promise.resolve() : askOwnerPw("Kata sandi pemilik untuk membuat kode")).then(function () {
+      return makeCode(+$("#ocCount").value, +$("#ocDays").value);
+    }).then(function (code) {
+      var n = +$("#ocCount").value, link = (window.CEKTEKS_SITE && CEKTEKS_SITE.domain ? "https://" + CEKTEKS_SITE.domain + "/" : location.origin + location.pathname) + "#kode=" + code;
+      var msg = "Terima kasih, pembayaran sudah kami terima. Kode akses CekTeks untuk " + n + " naskah (buka di HP/laptop yang dipakai memeriksa):\n" + link;
+      $("#ocOut").innerHTML = '<label class="field">Tautan kode<textarea rows="3" readonly id="ocLink">' + esc(link) + "</textarea></label>" +
+        '<div class="btnrow"><button type="button" class="btn sm" id="ocCopy">Salin tautan</button><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">Kirim lewat WhatsApp</a></div>';
+    }, function (err) { if (err.message !== "Dibatalkan.") toast(err.message); });
+  }
+  if (e.target.closest("#ocCopy")) { var t = $("#ocLink"); t.select(); try { navigator.clipboard.writeText(t.value); } catch (x) {} toast("Tautan kode disalin."); }
 });
 function guestHistCheck() {
   if (!window.indexedDB || !signedIn()) return;
@@ -7987,7 +8235,18 @@ function setOwner(on) {
     if (typeof updSrcSum === "function") updSrcSum();
   }
 }
-(function () { if (BOOT_HASH === "#pemilik" || location.hash === "#pemilik") { store("ct_owner", "1"); showView("sumber"); setTimeout(function () { $("#ownerCard").scrollIntoView({ block: "start" }); }, 80); } setOwner(store("ct_owner") === "1"); })();
+(function () {
+  var toOwner = function () { store("ct_owner", "1"); setOwner(true); showView("sumber"); renderOwnKeys(); setTimeout(function () { $("#ownerAcc").open = true; $("#ownerCard").scrollIntoView({ block: "start" }); }, 80); };
+  setOwner(ownerValid());
+  if (BOOT_HASH === "#pemilik" || location.hash === "#pemilik") {
+    if (!pemilikCfg() || ownerValid()) toOwner();
+    else askOwnerPw().then(toOwner, function () { showView("beranda"); });
+  }
+  if (BOOT_HASH.indexOf("#kode=") === 0) {
+    redeemCode(BOOT_HASH).then(function (m) { toast(m); showView("periksa"); if (S.text) applyLock(); renderKuota(); }, function (e) { toast(e.message); showView("layanan"); });
+  }
+  renderOwnKeys(); renderKuota();
+})();
 // QRIS didefinisikan sesudah modul Layanan; render ulang agar tombol Bayar dengan QRIS dan isian pemilik lengkap.
 renderLayanan(); ownerFill();
 </script>

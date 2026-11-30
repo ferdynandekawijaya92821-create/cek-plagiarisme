@@ -6,7 +6,7 @@ CekTeks bisa diakses dengan beberapa cara. Semuanya memakai aplikasi yang sama.
 |---|---|---|
 | Situs web (GitHub Pages, HTTPS) | Ya, untuk membuka pertama kali | Pengunjung umum, dibuka dari Google |
 | Situs yang **dipasang** (tombol *Pasang aplikasi* di browser) | Tidak, setelah dibuka sekali | HP dan laptop pengguna tetap |
-| Aplikasi desktop Windows/macOS/Linux dan APK Android (dari halaman *Releases*) | Tidak | Dipakai di kantor atau lab tanpa internet |
+| Aplikasi desktop Windows/macOS/Linux dan APK Android (khusus pemilik, dari artefak Actions) | Tidak | Perangkat pemilik tanpa internet |
 | File mandiri `cekteks/dist/CekTeks.html` | Tidak | Dibagikan lewat flashdisk atau email |
 | Server lokal: `python3 -m http.server 8080 -d docs`, lalu buka `http://localhost:8080` | Tidak | Uji di komputer sendiri atau jaringan kantor |
 
