@@ -1,4 +1,4 @@
-# CekTeks: cek plagiarisme & deteksi AI (v4.11.0)
+# CekTeks: cek plagiarisme & deteksi AI (v4.11.1)
 
 CekTeks adalah situs dan aplikasi untuk memeriksa **kesamaan naskah** (plagiarisme) dan **kemungkinan tulisan AI**
 pada skripsi, jurnal, dan tugas berbahasa Indonesia atau Inggris. Hasilnya berupa laporan PDF ber-QR.

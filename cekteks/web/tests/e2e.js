@@ -63,6 +63,7 @@ async function download(page, selector) {
   const { ctx, page } = await newPage(browser, { viewport: { width: 1366, height: 900 } });
   await test("halaman terbuka, contoh dianalisis, tanpa error", async () => {
     await page.goto(SITE + "#periksa"); await ready(page);
+    await page.evaluate(() => setOwner(true));   // uji halaman utama juga menguji pengaturan pemilik
     // Skor dibaca dari hasil analisis; angka di layar beranimasi naik sekitar 0,6 detik.
     ok(await page.evaluate(() => S.ai.score) > 65, "teks contoh seharusnya cenderung AI");
     ok(await page.evaluate(() => S.plag.score) > 5, "teks contoh seharusnya cocok dengan korpus");
@@ -982,6 +983,22 @@ async function download(page, selector) {
         v.login.supabase_anon_key = "sb_secret_abcdefghijklmnopqrstuvwxyz"; localStorage.setItem("ct_site_preview", JSON.stringify(v)); const r = cloudCfg(); localStorage.setItem("ct_site_preview", keep); return r; });
       ok(sec === null, "kunci rahasia Supabase tidak ditolak");
       await c7.close();
+    });
+    await test("pengunjung tidak melihat pengaturan teknis (mesin pencari, kedalaman, kunci API, abaikan sumber); pemilik lewat #pemilik", async () => {
+      const { ctx: cv, page: pv } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+      await pv.addInitScript(() => { if (!sessionStorage.getItem("__init")) { sessionStorage.setItem("__init", "1"); localStorage.setItem("ct_wdepth", "deep"); localStorage.setItem("ct_wauto", "0"); } });
+      await pv.goto(SITE + "#periksa"); await ready(pv);
+      // Terlihat = elemen atau kartu/panel pembungkusnya tidak disembunyikan (isi <details> yang tertutup tetap dihitung terlihat).
+      const vis = (sel) => pv.evaluate((sel) => [...document.querySelectorAll(sel)].some((e) => { const box = e.closest(".card, details, .webopts") || e; return box.getClientRects().length > 0 && getComputedStyle(e).display !== "none"; }), sel);
+      ok(await pv.isVisible("#webBtn") && !(await vis("#srcPick")) && !(await vis(".webopts")), "pilihan mesin pencari/kedalaman masih tampil untuk pengunjung");
+      ok(await pv.evaluate(() => $("#wDepth").value === "std" && $("#wAuto").checked), "pengunjung tidak memakai pengaturan bawaan");
+      await pv.evaluate(() => { $("#useCorpus").checked = true; S.doc = null; setText(SAMPLE, true); }); await pv.waitForTimeout(500);
+      ok(await pv.locator("#srcRows .srcitem").count() > 0 && !(await vis('#srcRows [data-act="ex"]')), "tombol Abaikan sumber masih tampil untuk pengunjung");
+      await pv.click("#tab-sumber");
+      ok(await pv.isVisible("#srcCard") && !(await vis("#jbUrlIn")) && !(await vis("#kSerper")) && !(await vis("#svcLimit")) && !(await vis("#ngram")) && !(await vis("#blockCard")) && !(await vis("#ownerCard")), "pengaturan teknis di tab Sumber masih tampil untuk pengunjung");
+      await pv.goto(SITE + "#pemilik"); await pv.reload(); await ready(pv);   // pindah hash saja tidak memuat ulang halaman
+      ok(await pv.evaluate(() => document.documentElement.classList.contains("owner")) && await pv.isVisible("#ownerCard") && await vis("#kSerper"), "pemilik tidak melihat pengaturan");
+      await cv.close();
     });
     await test("model AI pada dokumen panjang: teks PDF dibersihkan, semua kalimat diperiksa (tanpa batas tersembunyi), potongan aman token, ambang bertingkat & slider, E5 dengan awalan query:", async () => {
       const { ctx: cx, page: px } = await newPage(browser, { viewport: { width: 1280, height: 900 } });

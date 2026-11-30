@@ -1402,6 +1402,9 @@ html[data-cmode="umum"] #citeCard { display: none; }
 .mlsenshint { display: block; font-weight: 400; font-size: 12px; line-height: 1.4; }
 .mlk-sedang { background: #eef0f6; color: #3b4566; border-color: #d3d8e6; }
 #hl mark.mlx2 { border-bottom: 1.5px dotted color-mix(in srgb, #8a4fd1 60%, transparent); }
+
+/* v4.11.1: pengaturan teknis hanya untuk pemilik */
+html:not(.owner) .adv { display: none !important; }
 </style>
 
 <aside class="side" id="side" aria-label="Menu utama">
@@ -1687,7 +1690,7 @@ html[data-cmode="umum"] #citeCard { display: none; }
             <button class="btn primary sm" id="webBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Cari</button>
           </div>
           <div class="card-b stack">
-            <details class="srcpick" id="srcPick">
+            <details class="srcpick adv" id="srcPick">
               <summary><span id="srcPickSum">Sumber pencarian</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></summary>
               <div class="checks">
                 <span class="chkgrp">Ensiklopedia &amp; buku</span>
@@ -1714,7 +1717,7 @@ html[data-cmode="umum"] #citeCard { display: none; }
                 <label><input type="checkbox" id="wGoogle"> Google CSE lama <span class="muted" id="gHint">(atur API di tab Sumber)</span></label>
               </div>
             </details>
-            <div class="webopts">
+            <div class="webopts adv">
               <label class="field" for="wDepth">Kedalaman
                 <select id="wDepth">
                   <option value="quick">Cepat · ±8 kalimat</option>
@@ -1985,7 +1988,7 @@ html[data-cmode="umum"] #citeCard { display: none; }
         </div>
       </div>
       <div class="col">
-        <div class="card">
+        <div class="card adv">
           <div class="card-h"><h2 class="hic"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span>Pengaturan pencocokan</h2></div>
           <div class="card-b stack">
             <label class="field" for="ngram">Kepekaan pencocokan
@@ -2022,7 +2025,7 @@ html[data-cmode="umum"] #citeCard { display: none; }
             <p class="hint">Opsi filter ikut dicantumkan di sampul laporan. Daftar pustaka dikenali dari judul seperti DAFTAR PUSTAKA, REFERENSI, atau REFERENCES.</p>
           </div>
         </div>
-        <div class="card">
+        <div class="card adv">
           <div class="card-h"><h2 class="hic"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg></span>Identitas laporan</h2></div>
           <div class="card-b stack">
             <p class="hint" style="margin:0">Untuk jasa pengecekan: nama dan kontak ini tampil di sampul dan kaki setiap halaman laporan PDF.</p>
@@ -2038,7 +2041,7 @@ html[data-cmode="umum"] #citeCard { display: none; }
             <p class="hint" style="margin:0">Setiap laporan PDF diberi <b>kode verifikasi dan QR</b>. Bila kunci diisi, laporan juga <b>ditandatangani secara digital</b> (HMAC-SHA256): hanya pemegang kunci yang dapat memastikan laporan benar-benar dikeluarkan oleh instansi Anda. Simpan kunci di tempat aman; kunci tidak dapat dipulihkan.</p>
           </div>
         </div>
-        <div class="card">
+        <div class="card adv">
           <details class="acc" id="jbAcc">
             <summary><span class="hic"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18"/><path d="M5 18v-5a7 7 0 0 1 14 0v5"/><path d="M9 18v-4M15 18v-4M12 18v-5"/></svg></span><span><b>Jembatan teks lengkap &amp; repositori kampus</b><span class="muted" id="jbSum">opsional · unduh PDF jurnal &amp; skripsi</span></span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></summary>
             <div class="card-b stack">
@@ -2051,7 +2054,7 @@ html[data-cmode="umum"] #citeCard { display: none; }
             </div>
           </details>
         </div>
-        <div class="card">
+        <div class="card adv">
           <details class="acc">
             <summary><span class="hic"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h11l5 5v11H4z"/><path d="M8 12h8M8 16h5"/></svg></span><span><b>Teks lengkap jurnal (OpenAlex)</b><span class="muted" id="oaHint">opsional · menambah kuota harian</span></span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></summary>
             <div class="card-b stack">
@@ -2064,7 +2067,7 @@ html[data-cmode="umum"] #citeCard { display: none; }
             </div>
           </details>
         </div>
-        <div class="card">
+        <div class="card adv">
           <details class="acc">
             <summary><span class="hic"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg></span><span><b>Mesin pencari web &amp; repositori</b><span class="muted" id="keySum">opsional · blog, berita, situs &amp; repositori kampus</span></span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></summary>
             <div class="card-b stack">
@@ -2094,7 +2097,7 @@ html[data-cmode="umum"] #citeCard { display: none; }
             </div>
           </details>
         </div>
-        <div class="card" id="blockCard">
+        <div class="card adv" id="blockCard">
           <div class="card-h"><h2 class="hic"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></span><span>Pengecualian sumber permanen<small class="muted" id="blockCount">0 sumber</small></span></h2></div>
           <div class="card-b stack">
             <p class="hint" style="margin:0">Situs atau alamat di sini selalu diabaikan di setiap pemeriksaan, seperti fitur "exclude sources" di layanan pemeriksa resmi. Cocok untuk repositori kampus sendiri, situs klien, atau karya penulis yang sudah terbit. Satu per baris: nama domain (mis. <code>repository.kampus.ac.id</code>) atau awal alamat lengkap.</p>
@@ -3039,6 +3042,8 @@ function lvl(v) { return v < 35 ? "var(--ok)" : v < 65 ? "var(--warn)" : "var(--
 /* ---- akun di perangkat ini: data tiap akun terenkripsi (AES-GCM, kunci dari kata sandi lewat PBKDF2) ---- */
 // Sesi tersimpan di sessionStorage (hanya tab ini, hilang saat tab ditutup). Tanpa akun = mode tamu seperti biasa.
 var ACC = null, ACC_MEM = null, ACC_DIRTY = null;
+// Hash saat halaman dibuka, sebelum router halaman menggantinya (mis. #pemilik untuk membuka pengaturan pemilik).
+var BOOT_HASH = location.hash;
 var GLOBAL_KEYS = /^ct_(theme|accent|cshint|tip|site_preview|owner|accounts|ml_ok|ml_model|ml_sens|acc_.*)$/;
 (function () {
   try {
@@ -3097,7 +3102,7 @@ function recDec(list) {
 function toast(msg) { var t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 3200); }
 
 CORPUS.forEach(function (c) { c.corpus = true; });
-var APP_VERSION = "4.11.0";
+var APP_VERSION = "4.11.1";
 // Anti clickjacking: CekTeks tidak boleh dibingkai (iframe) oleh situs lain yang bisa menipu pengguna untuk mengeklik.
 (function () {
   var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
@@ -3634,7 +3639,7 @@ function run() {
       '<span class="pct">' + pctLabel(s.share) + '</span><span class="bar"><i style="width:' + Math.min(100, s.share * 2) + "%;background:" + c[0] + '"></i></span></button>' +
       '<div class="srcact"><button type="button" class="btn sm" data-act="cmp" data-no="' + s.no + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>Bandingkan</button>' +
       '<button type="button" class="btn sm" data-act="ref" data-no="' + s.no + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h4v4c0 3-1.5 5-4 6"/><path d="M14 7h4v4c0 3-1.5 5-4 6"/></svg>Sitasi</button>' +
-      '<button type="button" class="btn sm" data-act="ex" data-no="' + s.no + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Abaikan</button></div></div>';
+      '<button type="button" class="btn sm adv" data-act="ex" data-no="' + s.no + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Abaikan</button></div></div>';
   }).join("") + '<p class="muted" style="font-size:12px;margin:2px 0 0">Ketuk sumber untuk menyorot bagiannya di naskah.</p>'
     : '<div class="empty">' + (nWords ? "Tidak ada bagian yang sama dengan sumber." : "Belum ada naskah.") + "</div>";
   $("#srcRows").insertAdjacentHTML("beforeend", S.excluded.size ? '<div class="exlist"><span class="muted">Diabaikan:</span>' + Array.from(S.excluded.entries()).map(function (kv) {
@@ -4649,7 +4654,7 @@ function setMode(m) {
 $("#modeWrite").onclick = function () { setMode("write"); };
 $("#modeReview").onclick = function () { setMode("review"); };
 $("#emptyWrite").onclick = function (e) { e.preventDefault(); setMode("write"); };
-$("#emptySample").onclick = function (e) { e.preventDefault(); S.doc = null; setText(SAMPLE, true); };
+$("#emptySample").onclick = function (e) { e.preventDefault(); loadDemo(); };
 $("#focusClear").onclick = function () { S.focusNo = 0; run(); };
 $("#srcRows").addEventListener("click", function (e) {
   var act = e.target.closest("[data-act]"), chip = e.target.closest(".exchip");
@@ -4657,6 +4662,7 @@ $("#srcRows").addEventListener("click", function (e) {
   if (act) {
     var m = S.plag.matched.filter(function (x) { return x.no === +act.dataset.no; })[0]; if (!m) return;
     if (act.dataset.act === "ex") {
+      if (store("ct_owner") !== "1") return;   // mengabaikan sumber hanya untuk pemilik
       var src = S.plag.srcs[m.si]; S.excluded.set(srcKey(src), m.domain === m.name ? m.name : m.domain + " (" + m.name + ")");
       S.focusNo = 0; run(); toast("Sumber diabaikan. Skor dihitung ulang tanpa sumber ini.");
     } else if (act.dataset.act === "ref") refFromSource(m).then(function (e) { toast("Ditambahkan ke daftar pustaka: " + refInText(e, "apa")); });
@@ -7592,10 +7598,12 @@ function runWebSearch() {
     S.webSources = Array.from(found.values()); S.webChecked = okCalls > 0; S.lastOA = { hits: oaHits, limited: oaStop };
     bar.style.width = "100%"; setTimeout(function () { prog.hidden = true; }, 600);
     btn.disabled = navigator.onLine === false;
-    $("#webStatus").textContent = okCalls ? sents.length + " kalimat dicari · " + S.webSources.length + " halaman ditemukan dan dibandingkan" + (S.lastFull ? " · " + S.lastFull + " teks lengkap diunduh" : "") + (errors ? " · " + errors + " permintaan gagal" : "") + "." :
+    var own = store("ct_owner") === "1";
+    $("#webStatus").textContent = okCalls ? (own ? sents.length + " kalimat dicari · " + S.webSources.length + " halaman ditemukan dan dibandingkan" + (S.lastFull ? " · " + S.lastFull + " teks lengkap diunduh" : "") + (errors ? " · " + errors + " permintaan gagal" : "") + "."
+      : "Selesai. " + S.webSources.length + " halaman dari internet ikut dibandingkan.") :
       "Pencarian gagal. Periksa koneksi internet.";
-    if (oaStop) $("#webStatus").textContent += " Kuota harian OpenAlex habis: isi API key gratis di tab Sumber agar teks lengkap jurnal ikut dicari.";
-    var st = Object.keys(stopped); if (st.length) $("#webStatus").textContent += " " + st.map(function (k) { return k + ": " + stopped[k]; }).join("; ") + ".";
+    if (oaStop && own) $("#webStatus").textContent += " Kuota harian OpenAlex habis: isi API key gratis di tab Sumber agar teks lengkap jurnal ikut dicari.";
+    var st = Object.keys(stopped); if (st.length && own) $("#webStatus").textContent += " " + st.map(function (k) { return k + ": " + stopped[k]; }).join("; ") + ".";
     if (!okCalls && IN_FRAME) $("#webStatus").textContent = "Pencarian internet diblokir di pratinjau Claude. Pakai file CekTeks.html.";
     $("#webClear").hidden = !S.webSources.length;
     renderQLinks(sents.slice(0, 12));
@@ -7965,7 +7973,21 @@ var h0 = location.hash.slice(1); if (/^[a-z]+$/.test(h0) && $("#view-" + h0)) sh
 $("#sideVer").textContent = "v" + APP_VERSION;
 if (IS_APP) $("#installBtn").hidden = true;
 // Panel pengaturan situs hanya untuk pemilik: buka sekali alamat …/#pemilik di perangkat pemilik.
-(function () { if (location.hash === "#pemilik") { store("ct_owner", "1"); showView("sumber"); setTimeout(function () { $("#ownerCard").scrollIntoView({ block: "start" }); }, 80); } $("#ownerCard").hidden = store("ct_owner") !== "1"; })();
+// Pengaturan teknis (pilihan mesin pencari, kedalaman, kunci API, jembatan, pencocokan, identitas laporan,
+// pengecualian sumber) hanya tampil untuk pemilik. Pengunjung memakai pengaturan bawaan yang sama untuk semua orang.
+// Catatan: semua pengaturan ini hanya tersimpan di browser masing-masing dan tidak pernah mengubah situs untuk orang
+// lain; yang berlaku untuk semua pengunjung hanya site.json di GitHub milik pemilik.
+function setOwner(on) {
+  store("ct_owner", on ? "1" : "0");
+  document.documentElement.classList.toggle("owner", !!on);
+  $("#ownerCard").hidden = !on;
+  if (!on) {
+    document.querySelectorAll("#srcPick .checks input, #wAuto").forEach(function (c) { c.checked = c.defaultChecked; });
+    $("#wDepth").value = "std"; storeDel("ct_wdepth"); storeDel("ct_wauto");
+    if (typeof updSrcSum === "function") updSrcSum();
+  }
+}
+(function () { if (BOOT_HASH === "#pemilik" || location.hash === "#pemilik") { store("ct_owner", "1"); showView("sumber"); setTimeout(function () { $("#ownerCard").scrollIntoView({ block: "start" }); }, 80); } setOwner(store("ct_owner") === "1"); })();
 // QRIS didefinisikan sesudah modul Layanan; render ulang agar tombol Bayar dengan QRIS dan isian pemilik lengkap.
 renderLayanan(); ownerFill();
 </script>
