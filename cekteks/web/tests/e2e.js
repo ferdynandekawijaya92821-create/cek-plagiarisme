@@ -48,6 +48,11 @@ async function newPage(browser, opts) {
 async function srcOnly(page, ids) { await page.evaluate((ids) => document.querySelectorAll("#srcPick .checks input").forEach((c) => { c.checked = ids.includes(c.id); }), ids); }
 async function srcDefault(page) { await page.evaluate(() => document.querySelectorAll("#srcPick .checks input").forEach((c) => { c.checked = c.defaultChecked; })); }
 async function ready(page) { await page.waitForFunction(() => window.S && S.ai, null, { timeout: 30000 }); }
+// Menu utama hanya untuk pengguna yang sudah masuk: buat akun di perangkat (seperti pengunjung sungguhan).
+async function masuk(page) {
+  await Promise.all([page.waitForEvent("load", { timeout: 30000 }), page.evaluate(() => accCreate("Penguji", "rahasia-uji-1", false))]);
+  await ready(page);
+}
 async function download(page, selector) {
   const [d] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }), page.click(selector)]);
   const buf = fs.readFileSync(await d.path());
@@ -370,7 +375,7 @@ async function download(page, selector) {
     ok((await page.textContent("#topTitle")).includes("Sitasi"), "judul halaman tidak diperbarui");
     // HP: menu dibuka lewat tombol, tertutup setelah memilih
     const { ctx: c, page: m } = await newPage(browser, devices["Pixel 7"]);
-    await m.goto(SITE + "#periksa"); await ready(m);
+    await m.goto(SITE + "#periksa"); await ready(m); await masuk(m);
     ok(!(await m.isVisible("#tab-riwayat")), "menu samping terlihat di HP sebelum dibuka");
     await m.click("#menuBtn"); await m.click("#tab-riwayat");
     ok(await m.isVisible("#view-riwayat") && !(await m.evaluate(() => document.body.classList.contains("menu-open"))), "menu HP tidak menutup setelah memilih");
@@ -985,6 +990,28 @@ async function download(page, selector) {
       ok(sec === null, "kunci rahasia Supabase tidak ditolak");
       await c7.close();
     });
+    await test("gerbang akun: tamu hanya melihat Beranda/Layanan/Bantuan tanpa menu; menu utama terbuka setelah membuat akun; keluar mengunci lagi", async () => {
+      const { ctx: cg, page: pg } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
+      await pg.goto(SITE + "#periksa"); await ready(pg);
+      const st = () => pg.evaluate(() => ({ view: document.querySelector(".view.on").id, guest: document.documentElement.classList.contains("guest"),
+        side: !!document.querySelector("#side").getClientRects().length && getComputedStyle(document.querySelector("#side")).display !== "none",
+        cta: !!document.querySelector(".guest-cta").getClientRects().length, drawer: !document.querySelector("#accDrawer").hidden }));
+      let r = await st();
+      ok(r.view === "view-beranda" && r.guest && !r.side && r.cta && !r.drawer, "tamu masih melihat menu utama: " + JSON.stringify(r));
+      for (const v of ["layanan", "bantuan"]) { await pg.evaluate((v) => showView(v), v); ok((await st()).view === "view-" + v, "halaman " + v + " tidak bisa dibuka tamu"); }
+      await pg.evaluate(() => showView("riwayat")); r = await st();
+      ok(r.view === "view-beranda" && r.drawer && /Buat akun atau masuk/.test(await pg.textContent("#toast")), "halaman Riwayat terbuka tanpa akun: " + JSON.stringify(r));
+      await pg.click("#accDrawer [data-close], #accDrawer .drawer-bg").catch(() => pg.keyboard.press("Escape"));
+      await pg.evaluate(() => document.querySelector('[data-goto="periksa"]').click());
+      await pg.waitForSelector("#accNewF");
+      await pg.fill("#accName", "Tamu Baru"); await pg.fill("#accP1", "rahasia123"); await pg.fill("#accP2", "rahasia123");
+      await Promise.all([pg.waitForEvent("load", { timeout: 30000 }), pg.click('#accNewF [type="submit"]')]); await ready(pg);
+      await pg.waitForFunction(() => document.querySelector("#view-periksa").classList.contains("on"));
+      r = await st(); ok(!r.guest && r.side && !r.cta, "menu utama tidak terbuka setelah membuat akun: " + JSON.stringify(r));
+      await Promise.all([pg.waitForEvent("load", { timeout: 30000 }), pg.evaluate(() => accLogout())]); await ready(pg);
+      r = await st(); ok(r.guest && !r.side && r.view === "view-beranda", "keluar tidak mengunci menu lagi: " + JSON.stringify(r));
+      await cg.close();
+    });
     await test("kuota & kode akses: 1 naskah gratis per perangkat, naskah lain terkunci, kode bertanda tangan pemilik membuka kuota, kode palsu ditolak, #pemilik butuh kata sandi", async () => {
       // 1. Pemilik membuat kata sandi dan kode akses di perangkatnya.
       const { ctx: co, page: po } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
@@ -1002,7 +1029,7 @@ async function download(page, selector) {
       // 2. Pengunjung (site.json berisi kunci publik pemilik).
       const { ctx: cv, page: pv } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
       await cv.addInitScript((pem) => localStorage.setItem("ct_site_preview", JSON.stringify({ warna: "biru", cs: { nama: "CS", whatsapp: "", email: "" }, iklan: { aktif: false }, pemilik: pem })), pem);
-      await pv.goto(SITE + "#periksa"); await ready(pv);
+      await pv.goto(SITE + "#periksa"); await ready(pv); await masuk(pv);
       const A = "Koperasi simpan pinjam di desa kami berdiri sejak 1998 dan kini melayani lebih dari tiga ratus anggota. Setiap bulan pengurus mencatat pinjaman, angsuran, dan sisa hasil usaha di buku besar yang diperiksa bersama.";
       const B = "Kebun sekolah kami ditanami cabai, terong, dan kangkung oleh siswa kelas lima. Hasil panen dijual di kantin setiap Jumat dan uangnya dipakai untuk membeli bibit baru serta pupuk kompos dari warga sekitar.";
       await pv.evaluate((t) => { S.doc = null; setText(t); }, A); await pv.waitForTimeout(500);
@@ -1050,7 +1077,7 @@ async function download(page, selector) {
     await test("pengunjung tidak melihat pengaturan teknis (mesin pencari, kedalaman, kunci API, abaikan sumber); pemilik lewat #pemilik", async () => {
       const { ctx: cv, page: pv } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
       await pv.addInitScript(() => { if (!sessionStorage.getItem("__init")) { sessionStorage.setItem("__init", "1"); localStorage.setItem("ct_wdepth", "deep"); localStorage.setItem("ct_wauto", "0"); } });
-      await pv.goto(SITE + "#periksa"); await ready(pv);
+      await pv.goto(SITE + "#periksa"); await ready(pv); await masuk(pv);
       // Terlihat = elemen atau kartu/panel pembungkusnya tidak disembunyikan (isi <details> yang tertutup tetap dihitung terlihat).
       const vis = (sel) => pv.evaluate((sel) => [...document.querySelectorAll(sel)].some((e) => { const box = e.closest(".card, details, .webopts") || e; return box.getClientRects().length > 0 && getComputedStyle(e).display !== "none"; }), sel);
       ok(await pv.isVisible("#webBtn") && !(await vis("#srcPick")) && !(await vis(".webopts")), "pilihan mesin pencari/kedalaman masih tampil untuk pengunjung");
@@ -1122,7 +1149,7 @@ async function download(page, selector) {
     });
     await test("mode Umum/Akademik: filter daftar pustaka & kutipan ikut berubah, sakelar manual tersinkron, tersimpan", async () => {
       const { ctx: cm, page: pm } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
-      await pm.goto(SITE + "#periksa"); await ready(pm);
+      await pm.goto(SITE + "#periksa"); await ready(pm); await masuk(pm);
       const st = () => pm.evaluate(() => [document.documentElement.dataset.cmode, $("#fBib").checked, $("#fQuote").checked, $("#qBib").checked, $("#qQuote").checked,
         getComputedStyle($("#citeCard")).display, document.querySelector("#cmodeBar .cmode-d").textContent]);
       let r = await st();
@@ -1151,8 +1178,8 @@ async function download(page, selector) {
     await test("unggah: berkas yang dijatuhkan di Beranda dibaca di browser dan membuka halaman Periksa", async () => {
       const { ctx: cu, page: pu } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
       const reqs = []; pu.on("request", (q) => { if (q.method() !== "GET") reqs.push(q.url()); });
-      await pu.goto(SITE); await ready(pu);
-      ok(await pu.isVisible("#view-beranda") && /tidak diunggah ke server/.test(await pu.textContent(".hero-n")), "Beranda/keterangan privasi tidak tampil");
+      await pu.goto(SITE); await ready(pu); await masuk(pu);
+      ok(await pu.isVisible("#view-beranda") && /tidak diunggah ke server/.test(await pu.textContent(".hero-n:not(.guest-n)")), "Beranda/keterangan privasi tidak tampil");
       await pu.evaluate(() => {
         const dt = new DataTransfer(); dt.items.add(new File(["Laporan magang saya di koperasi desa berisi catatan harian selama tiga bulan bekerja di bagian simpan pinjam."], "laporan-magang.txt", { type: "text/plain" }));
         for (const t of ["dragenter", "dragover", "drop"]) document.querySelector(".hero").dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt }));
@@ -1164,7 +1191,7 @@ async function download(page, selector) {
     });
     await test("coba contoh teks: salinan persis, parafrase & terjemahan, sumber contoh tidak tersimpan, label awam", async () => {
       const { ctx: cd, page: pd } = await newPage(browser, { viewport: { width: 1280, height: 900 } });
-      await pd.goto(SITE); await ready(pd);
+      await pd.goto(SITE); await ready(pd); await masuk(pd);
       await pd.click("#homeSample"); await pd.waitForTimeout(600);
       let r = await pd.evaluate(() => [S.demo, S.plag.matched.map((m) => m.name), document.querySelector("#hl mark").dataset.t, $("#demoNote").textContent, store("ct_sources") || "[]"]);
       ok(r[0] && r[1].length === 1 && /Contoh sumber A/.test(r[1][0]), "contoh tidak membandingkan dengan sumber contoh: " + JSON.stringify(r[1]));
@@ -1280,7 +1307,7 @@ async function download(page, selector) {
   for (const [name, opts] of [["HP 320px", devices["Galaxy S9+"]], ["iPhone", devices["iPhone 13"]], ["desktop gelap", { viewport: { width: 1366, height: 900 }, colorScheme: "dark" }]]) {
     await test(name + ": tanpa scroll horizontal dan tumpang-tindih di semua halaman" + (AXE ? " dan lolos audit WCAG" : ""), async () => {
       const { ctx: c, page: p } = await newPage(browser, opts);
-      await p.goto(SITE + "#periksa"); await ready(p);
+      await p.goto(SITE + "#periksa"); await ready(p); await masuk(p);
       for (const v of ["beranda", "periksa", "massal", "kode", "sumber", "bandingkan", "tersembunyi", "pustaka", "daftarisi", "riwayat", "metode", "bantuan", "layanan"]) {
         await p.evaluate((v) => showView(v), v); await p.waitForTimeout(100);
         const w = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);

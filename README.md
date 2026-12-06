@@ -1,4 +1,4 @@
-# CekTeks: cek plagiarisme & deteksi AI (v4.12.0)
+# CekTeks: cek plagiarisme & deteksi AI (v4.13.0)
 
 CekTeks adalah situs dan aplikasi untuk memeriksa **kesamaan naskah** (plagiarisme) dan **kemungkinan tulisan AI**
 pada skripsi, jurnal, dan tugas berbahasa Indonesia atau Inggris. Hasilnya berupa laporan PDF ber-QR.
@@ -38,9 +38,9 @@ CekTeks tidak berafiliasi dengan Turnitin. Skor kesamaan dan skor AI adalah alat
 
 ## Cara memakai
 
-1. Belum pernah mencoba? Tekan **Coba contoh teks** untuk melihat salinan persis, parafrase, dan terjemahan dikenali.
-2. Pilih **Mode pemeriksaan**: Umum atau Akademik.
-3. Masuk atau daftar agar riwayat pemeriksaan tersimpan di akun Anda.
+1. Tekan **Buat akun gratis** di Beranda (atau **Masuk**). Menu utama baru tampil setelah masuk.
+2. Belum pernah mencoba? Tekan **Coba contoh teks** untuk melihat salinan persis, parafrase, dan terjemahan dikenali.
+3. Pilih **Mode pemeriksaan**: Umum atau Akademik.
 4. Tempel teks, atau seret dan pilih berkas (PDF, Word, ODT, PPTX, RTF, HTML, TXT). Berkas dibaca di browser dan
    tidak diunggah ke server. Skor langsung muncul, dan kalimat yang ditandai diberi label *Sama persis*,
    *Kemiripan makna / parafrase*, atau *Terjemahan*. Ketuk sorotan untuk melihat penjelasannya.

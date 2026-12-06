@@ -2,6 +2,19 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [4.13.0] - 2026-12-06
+### Diubah
+- **Akun wajib sebelum memakai menu utama.**
+  - Tamu hanya melihat Beranda (dengan tombol "Buat akun gratis" dan "Sudah punya akun? Masuk"), Layanan & Harga,
+    serta Bantuan.
+  - Tamu tidak melihat menu samping, tombol menu, pencarian perintah, atau bilah skor.
+  - Membuka halaman lain (lewat tautan, alamat `#…`, footer, atau seret-lepas berkas) membuka formulir akun.
+    Setelah berhasil masuk, halaman yang tadi dituju langsung terbuka.
+  - Keluar dari akun mengunci menu lagi.
+  - Tidak terkena gerbang: pemilik (`#pemilik`) dan tautan verifikasi laporan (`#cek=`).
+  - Akun online (Google/email) membuka gerbang yang sama setelah login online dipasang.
+- Keterangan di formulir akun diperbarui: akun wajib untuk memakai menu CekTeks.
+
 ## [4.12.0] - 2026-11-30
 ### Diubah: model bisnis konsisten (1 pemeriksaan gratis, lalu bayar)
 - **1 pemeriksaan gratis per perangkat.**

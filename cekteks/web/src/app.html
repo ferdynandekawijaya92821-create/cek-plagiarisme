@@ -1428,6 +1428,13 @@ html.locked #livebar { visibility: hidden; }
 .owndlg[hidden] { display: none; }
 .owndlg-in { width: min(380px, 100%); background: var(--surface); border-radius: var(--r); padding: 18px; display: grid; gap: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
 .owndlg-in .btnrow { display: flex; gap: 8px; }
+
+/* v4.13.0: gerbang akun, menu utama baru tampil setelah masuk */
+html.guest .side, html.guest .side-bg, html.guest #menuBtn, html.guest #cmdBtn, html.guest #livebar, html.guest .hero-a, html.guest .hero-mode, html.guest .hero-mode + .hero-n:not(.guest-n) { display: none !important; }
+.guest-cta { display: none; }
+html.guest .guest-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+html.guest .guest-cta .hero-n { flex-basis: 100%; margin: 4px 0 0; }
+@media (min-width: 1001px) { html.guest body { padding-left: 0; } html.guest .top .logo { display: flex; } html.guest .toptitle { display: none; } }
 </style>
 
 <aside class="side" id="side" aria-label="Menu utama">
@@ -1502,6 +1509,11 @@ html.locked #livebar { visibility: hidden; }
           <input type="file" id="homeFile" class="sr-only" accept=".pdf,.docx,.doc,.odt,.pptx,.rtf,.txt,.md,.html,.htm,.csv,text/plain,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
           <button type="button" class="btn lg" id="homePaste">Tempel teks</button>
           <button type="button" class="btn lg" id="homeSample">Coba contoh teks</button>
+        </div>
+        <div class="guest-cta">
+          <button type="button" class="btn primary lg" data-acc-new>Buat akun gratis</button>
+          <button type="button" class="btn lg" data-acc-open>Sudah punya akun? Masuk</button>
+          <p class="hero-n guest-n">Buat akun dulu untuk mulai memeriksa. Setelah masuk, menu lengkap terbuka dan setiap perangkat mendapat 1 pemeriksaan gratis.</p>
         </div>
         <div class="hero-mode"><span>Mode pemeriksaan</span><div class="seg cmode-seg" role="group" aria-label="Mode pemeriksaan"><button type="button" data-cmode="umum" aria-pressed="false">Umum</button><button type="button" data-cmode="akademik" aria-pressed="true">Akademik</button></div><span class="muted cmode-d"></span></div>
         <p class="hero-n">Seret berkas ke halaman ini atau pilih berkas: PDF (termasuk hasil scan), Word, ODT, PPTX, RTF, atau TXT, maksimal 50 MB. Berkas dibaca langsung di browser Anda dan tidak diunggah ke server mana pun. Setiap perangkat mendapat 1 pemeriksaan gratis. Alternatif Turnitin untuk cek mandiri; CekTeks tidak berafiliasi dengan Turnitin.</p>
@@ -3149,7 +3161,7 @@ function recDec(list) {
 function toast(msg) { var t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 3200); }
 
 CORPUS.forEach(function (c) { c.corpus = true; });
-var APP_VERSION = "4.12.0";
+var APP_VERSION = "4.13.0";
 // Anti clickjacking: CekTeks tidak boleh dibingkai (iframe) oleh situs lain yang bisa menipu pengguna untuk mengeklik.
 (function () {
   var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
@@ -3183,7 +3195,23 @@ try { S.userSources = JSON.parse(store("ct_sources") || "[]"); } catch (e) { S.u
 
 /* ---- tabs ---- */
 var OWNER_VIEWS = ["massal", "kode", "bandingkan"];
+// Gerbang akun: sebelum masuk/daftar, pengunjung hanya melihat Beranda, Layanan & Harga, dan Bantuan.
+// Menu utama tampil setelah masuk (akun di perangkat atau akun online). Pemilik tidak terkena gerbang.
+var GUEST_VIEWS = ["beranda", "layanan", "bantuan"], GATE_BOOT = true;
+function isGuest() { return !signedIn() && !document.documentElement.classList.contains("owner"); }
+function gateAsk() { toast("Buat akun atau masuk dulu untuk memakai menu ini."); if (typeof openAcc === "function") openAcc(accList().length || (typeof cloudCfg === "function" && cloudCfg()) ? undefined : "new"); }
+function applyGate() {
+  var g = isGuest(); document.documentElement.classList.toggle("guest", g);
+  if (g) { closeMenu(true); var cur = document.querySelector(".view.on"); if (cur && GUEST_VIEWS.indexOf(cur.id.slice(5)) < 0) showView("beranda"); return; }
+  var w = null; try { w = sessionStorage.getItem("ct_gate_want"); sessionStorage.removeItem("ct_gate_want"); } catch (e) {}
+  if (w && $("#view-" + w) && !$("#view-" + w).classList.contains("on")) showView(w);
+}
 function showView(v, go) {
+  if (isGuest() && GUEST_VIEWS.indexOf(v) < 0 && $("#view-" + v)) {
+    try { sessionStorage.setItem("ct_gate_want", v); } catch (e) {}
+    if (!GATE_BOOT) gateAsk();
+    v = "beranda"; go = null;
+  }
   if (OWNER_VIEWS.indexOf(v) >= 0 && !isOwner()) { if (typeof toast === "function") toast("Fitur ini tersedia lewat paket layanan. Pesan di halaman Layanan & Harga."); v = "layanan"; go = null; }
   document.querySelectorAll(".side .tab[data-view]").forEach(function (b) {
     var on = go ? b.dataset.go === go : b.dataset.view === v && !b.dataset.go;
@@ -4748,6 +4776,7 @@ $("#srcRows").addEventListener("click", function (e) {
     depth = 0; ov.hidden = true;
     if (!hasFiles(e) || !active()) return;
     e.preventDefault();
+    if (isGuest()) return gateAsk();
     if (e.dataTransfer.files[0]) { if (!$("#view-periksa").classList.contains("on")) showView("periksa"); if (MOBILE.matches) setPane("doc"); loadMainFile(e.dataTransfer.files[0]); }
   });
 })();
@@ -6110,6 +6139,7 @@ function migrateGuestHist() {
   });
 }
 document.addEventListener("click", function (e) {
+  if (e.target.closest("[data-acc-new]")) return openAcc(accList().length ? undefined : "new");
   if (e.target.closest("[data-acc-open]")) return openAcc();
   if (e.target.closest("#hMigrateBtn")) {
     e.target.disabled = true;
@@ -7950,7 +7980,7 @@ function cloudSet(u, ev) {
   if (/[?&]code=/.test(location.search) && ev !== "INITIAL") { try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} }
   if (ev === "PASSWORD_RECOVERY") return openAcc("reset");
   if ((CLOUD_USER && CLOUD_USER.id) !== prev) {
-    loadHist(); loadBank();
+    applyGate(); loadHist(); loadBank();
     if (CLOUD_USER && !$("#lyNama").value) $("#lyNama").value = cloudName(CLOUD_USER);
     if (!$("#accDrawer").hidden) renderAcc();
     if (ev === "SIGNED_IN") toast("Masuk sebagai " + cloudName(CLOUD_USER) + ".");
@@ -8154,7 +8184,7 @@ function renderAcc(mode) {
           '<label for="accPick"><span>Akun</span><select id="accPick">' + list.map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.name) + "</option>"; }).join("") + "</select></label>" +
           '<label for="accPass"><span>Kata sandi</span><input type="password" id="accPass" autocomplete="current-password" required></label>' +
           '<button type="submit" class="btn primary">Masuk</button></form>') +
-      '<p class="hint">Akun hanya ada di perangkat ini, tanpa email dan tanpa server. Di perangkat sendiri Anda boleh tetap memakai CekTeks tanpa akun; di komputer bersama (lab, warnet, laptop pinjaman) sebaiknya masuk dengan akun lalu tekan Keluar setelah selesai.</p>';
+      '<p class="hint">Akun hanya ada di perangkat ini, tanpa email dan tanpa server. Akun wajib untuk memakai menu CekTeks. Di komputer bersama (lab, warnet, laptop pinjaman), tekan Keluar setelah selesai.</p>';
   }
   b.innerHTML = h;
 }
@@ -8229,6 +8259,7 @@ function setOwner(on) {
   store("ct_owner", on ? "1" : "0");
   document.documentElement.classList.toggle("owner", !!on);
   $("#ownerCard").hidden = !on;
+  applyGate();
   if (!on) {
     document.querySelectorAll("#srcPick .checks input, #wAuto").forEach(function (c) { c.checked = c.defaultChecked; });
     $("#wDepth").value = "std"; storeDel("ct_wdepth"); storeDel("ct_wauto");
@@ -8246,6 +8277,7 @@ function setOwner(on) {
     redeemCode(BOOT_HASH).then(function (m) { toast(m); showView("periksa"); if (S.text) applyLock(); renderKuota(); }, function (e) { toast(e.message); showView("layanan"); });
   }
   renderOwnKeys(); renderKuota();
+  applyGate(); setTimeout(function () { GATE_BOOT = false; }, 0);
 })();
 // QRIS didefinisikan sesudah modul Layanan; render ulang agar tombol Bayar dengan QRIS dan isian pemilik lengkap.
 renderLayanan(); ownerFill();
